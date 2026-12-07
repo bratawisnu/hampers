@@ -1,0 +1,215 @@
+<div id="ph-owner-mock" class="viz-dotted-background">
+  <section class="ph-window" aria-label="Panel penjual">
+    <header class="ph-header"><span class="ph-logo"><i data-lucide="gift" aria-hidden="true"></i></span><div>pesan hampers<small>Panel penjual</small></div></header>
+    <nav aria-label="Menu penjual"><button data-tab="goods" aria-pressed="true">Barang</button><button data-tab="packages" aria-pressed="false">Paket hampers</button><button data-tab="orders" aria-pressed="false">Pesanan</button></nav>
+    <section class="ph-content">
+      <div class="ph-heading"><h1>Daftar barang</h1><button class="ph-primary" data-action="add">+ Barang</button></div>
+      <p class="ph-status" role="status"></p>
+      <div class="ph-list"></div>
+      <details class="ph-archive"><summary>Arsip <span></span></summary><div></div></details>
+      <form hidden class="ph-form">
+        <h2></h2>
+        <label>Nama<input name="name" required maxlength="80"></label>
+        <label><span data-price-label></span><input name="price" type="number" min="0" required></label>
+        <div data-goods><label>Stok tersedia<input name="stock" type="number" min="0"></label></div>
+        <div data-packages hidden>
+          <label>Deskripsi<textarea name="description" rows="2" maxlength="180"></textarea></label>
+          <fieldset><legend>Komponen paket</legend><div data-components></div></fieldset>
+        </div>
+        <div class="ph-actions"><button type="button" data-action="cancel">Batal</button><button class="ph-primary" type="submit">Simpan</button></div>
+      </form>
+      <section class="ph-confirm" hidden><h2></h2><p></p><div class="ph-actions"><button data-action="cancel">Batal</button><button class="ph-danger" data-action="confirm">Arsipkan</button></div></section>
+    </section>
+  </section>
+</div>
+<style>
+#ph-owner-mock{padding:clamp(2px,4vw,24px);color-scheme:light dark}
+#ph-owner-mock *{box-sizing:border-box}
+#ph-owner-mock [hidden]{display:none!important}
+#ph-owner-mock .ph-window{--paper:light-dark(#fbfaf5,#202620);--ink:light-dark(#202c24,#f6f2e2);--secondary:light-dark(#536359,#bdc9be);--panel:light-dark(#fffef9,#2a322b);--border:light-dark(#dce2d7,#485749);--green:light-dark(#234a36,#bde4c2);--on:light-dark(#fff,#182e20);--tint:light-dark(#e8eee1,#36483a);--warn:light-dark(#8d421e,#ffbb8f);max-width:440px;margin:auto;overflow:hidden;border:1px solid var(--border);border-radius:24px;background:var(--paper);color:var(--ink);font:14px/1.45 system-ui,sans-serif}
+#ph-owner-mock header{display:flex;align-items:center;gap:12px;padding:18px;background:var(--green);color:var(--on);font:700 23px/1.1 Georgia,serif}
+#ph-owner-mock header small{display:block;margin-top:5px;font:500 13px system-ui}
+#ph-owner-mock .ph-logo{width:42px;height:42px;display:grid;place-items:center;border:1px solid currentColor;border-radius:13px}
+#ph-owner-mock svg{width:18px;height:18px}
+#ph-owner-mock nav{display:flex;gap:3px;padding:8px 10px;background:var(--panel);border-bottom:1px solid var(--border)}
+#ph-owner-mock button,#ph-owner-mock input,#ph-owner-mock textarea{font:inherit;color:inherit;border:1px solid var(--border);border-radius:9px;background:var(--panel);padding:7px 10px;min-height:44px}
+#ph-owner-mock button{font-weight:650;cursor:pointer}
+#ph-owner-mock nav button{flex:1;padding-inline:4px;border-color:transparent}
+#ph-owner-mock nav [aria-pressed=true]{background:var(--tint);color:var(--green)}
+#ph-owner-mock .ph-content{padding:16px;min-height:370px}
+#ph-owner-mock .ph-heading,#ph-owner-mock .ph-actions{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#ph-owner-mock h1,#ph-owner-mock h2,#ph-owner-mock h3,#ph-owner-mock p{margin:0}
+#ph-owner-mock h1{font:normal clamp(23px,6vw,30px)/1.1 Georgia,serif}
+#ph-owner-mock h2{font:normal 25px Georgia,serif}
+#ph-owner-mock h3{font-size:15px;overflow-wrap:anywhere}
+#ph-owner-mock .ph-primary{background:var(--green);color:var(--on);border-color:transparent}
+#ph-owner-mock .ph-danger{color:var(--warn)}
+#ph-owner-mock .ph-list,#ph-owner-mock .ph-archive>div{display:grid;gap:9px}
+#ph-owner-mock article{padding:11px 12px;border:1px solid var(--border);border-radius:12px;background:var(--panel)}
+#ph-owner-mock article p{color:var(--secondary);overflow-wrap:anywhere}
+#ph-owner-mock .ph-meta{display:flex;gap:6px;justify-content:space-between;flex-wrap:wrap;margin:4px 0}
+#ph-owner-mock .ph-chip{background:var(--tint);color:var(--green);border-radius:25px;padding:2px 8px;font-size:12px}
+#ph-owner-mock .ph-low{color:var(--warn)}
+#ph-owner-mock .ph-actions{justify-content:flex-end;flex-wrap:wrap;margin-top:5px}
+#ph-owner-mock .ph-status{color:var(--green);margin:7px 0;min-height:7px}
+#ph-owner-mock .ph-archive summary{padding:11px 0;cursor:pointer}
+#ph-owner-mock .ph-form,#ph-owner-mock .ph-confirm{display:grid;gap:10px}
+#ph-owner-mock label{display:grid;gap:4px}
+#ph-owner-mock input,#ph-owner-mock textarea{min-width:0;width:100%;font-size:16px}
+#ph-owner-mock fieldset{border:1px solid var(--border);border-radius:10px;margin:8px 0 0;min-width:0}
+#ph-owner-mock label.ph-check{display:flex;align-items:center;min-height:44px;gap:8px}
+#ph-owner-mock label.ph-check input{width:17px;min-height:auto}
+</style>
+<script>
+(() => {
+  const root = document.getElementById('ph-owner-mock');
+  const find = selector => root.querySelector(selector);
+  const form = find('form');
+  const heading = find('.ph-heading');
+  const list = find('.ph-list');
+  const archive = find('.ph-archive');
+  const confirm = find('.ph-confirm');
+  const status = find('.ph-status');
+  const data = {
+    goods: [
+      {id:1,name:'Teh melati',price:28000,stock:24},
+      {id:2,name:'Madu',price:35000,stock:18},
+      {id:3,name:'Kukis mentega',price:48000,stock:4},
+      {id:4,name:'Cokelat',price:29000,stock:20}
+    ],
+    packages: [{id:5,name:'Teman Teh',price:185000,description:'Teh melati, madu, dan kukis mentega',components:[1,2,3]}]
+  };
+  const labels = {goods:'Barang',packages:'Paket',orders:'Pesanan'};
+  const money = num => 'Rp' + new Intl.NumberFormat('id-ID').format(num);
+  let tab = 'goods', current = null, nextId = 6;
+  function node(tag, text, className) {
+    const element = document.createElement(tag);
+    element.textContent = text;
+    if (className) element.className = className;
+    return element;
+  }
+  function action(text, name, id) {
+    const button = node('button', text);
+    button.type = 'button';
+    button.dataset.action = name;
+    button.dataset.id = id;
+    return button;
+  }
+  function record(item) {
+    const article = node('article','');
+    article.append(node('h3',item.name));
+    const meta = node('div','','ph-meta');
+    meta.append(node('strong',money(item.price) + (tab === 'goods' ? ' / item' : ' / paket')));
+    const stock = tab === 'goods' ? item.stock : Math.min(...item.components.map(id => data.goods.find(good => good.id === id)?.stock ?? 0));
+    if (!item.archived) meta.append(node('span',stock + ' tersedia','ph-chip' + (stock < 5 ? ' ph-low' : '')));
+    article.append(meta);
+    if (item.description) article.append(node('p',item.description));
+    const actions = node('div','','ph-actions');
+    if (item.archived) actions.append(action('Aktifkan kembali','restore',item.id));
+    else actions.append(action('Edit','edit',item.id),action('Arsipkan','archive',item.id));
+    article.append(actions);
+    return article;
+  }
+  function render(message = '') {
+    for (const button of root.querySelectorAll('[data-tab]')) button.setAttribute('aria-pressed',String(button.dataset.tab === tab));
+    heading.hidden = false;
+    heading.querySelector('h1').textContent = tab === 'goods' ? 'Daftar barang' : tab === 'packages' ? 'Paket hampers' : 'Pesanan masuk';
+    const add = heading.querySelector('button');
+    add.hidden = tab === 'orders';
+    add.textContent = '+ ' + labels[tab];
+    list.hidden = false;
+    archive.hidden = tab === 'orders';
+    form.hidden = confirm.hidden = true;
+    status.textContent = message;
+    if (tab === 'orders') {
+      const article = node('article','');
+      article.append(node('p','PH-1001 · Rani Putri'),node('h3','1 × Teman Teh'),node('p','Ambil di toko · Menunggu pembayaran'),node('strong','Rp185.000'));
+      list.replaceChildren(article);
+      return;
+    }
+    const active = data[tab].filter(item => !item.archived);
+    const archived = data[tab].filter(item => item.archived);
+    list.replaceChildren(...(active.length ? active.map(record) : [node('p','Belum ada data aktif.')]));
+    archive.querySelector('span').textContent = '(' + archived.length + ')';
+    archive.querySelector('div').replaceChildren(...(archived.length ? archived.map(record) : [node('p','Arsip kosong.')]));
+  }
+  function showEditor(item) {
+    current = item;
+    heading.hidden = list.hidden = archive.hidden = true;
+    form.hidden = false;
+    status.textContent = '';
+    form.reset();
+    const goods = tab === 'goods';
+    form.querySelector('h2').textContent = (item ? 'Edit ' : 'Tambah ') + labels[tab].toLowerCase();
+    find('[data-price-label]').textContent = goods ? 'Modal per item (Rp)' : 'Harga jual paket (Rp)';
+    find('[data-goods]').hidden = !goods;
+    find('[data-packages]').hidden = goods;
+    form.elements.stock.required = goods;
+    form.elements.description.required = !goods;
+    form.elements.name.value = item?.name ?? '';
+    form.elements.price.value = item?.price ?? '';
+    form.elements.stock.value = item?.stock ?? '';
+    form.elements.description.value = item?.description ?? '';
+    const components = data.goods.filter(entry => !entry.archived).map(entry => {
+      const label = node('label','','ph-check');
+      const checkbox = document.createElement('input');
+      checkbox.type = 'checkbox';
+      checkbox.name = 'component';
+      checkbox.value = entry.id;
+      checkbox.checked = item?.components?.includes(entry.id) ?? false;
+      label.append(checkbox,entry.name);
+      return label;
+    });
+    find('[data-components]').replaceChildren(...components);
+    form.elements.name.focus();
+  }
+  root.addEventListener('click', event => {
+    const button = event.target.closest('button');
+    if (!button) return;
+    if (button.dataset.tab) { tab = button.dataset.tab; render(); return; }
+    const command = button.dataset.action;
+    const item = data[tab]?.find(entry => entry.id === Number(button.dataset.id));
+    if (command === 'add' || command === 'edit') showEditor(item);
+    if (command === 'cancel') render();
+    if (command === 'archive' && item) {
+      if (tab === 'goods' && data.packages.some(entry => !entry.archived && entry.components.includes(item.id))) {
+        status.textContent = 'Barang dipakai paket aktif. Ubah komposisi atau arsipkan paket terlebih dahulu.';
+        return;
+      }
+      current = item;
+      heading.hidden = list.hidden = archive.hidden = true;
+      status.textContent = '';
+      confirm.hidden = false;
+      confirm.querySelector('h2').textContent = 'Arsipkan ' + item.name + '?';
+      confirm.querySelector('p').textContent = 'Data dapat diaktifkan kembali dari Arsip.';
+      confirm.querySelector('button').focus();
+    }
+    if (command === 'confirm' && current) { current.archived = true; render('Data dipindahkan ke arsip.'); }
+    if (command === 'restore' && item) {
+      if (tab === 'packages' && item.components.some(id => data.goods.find(entry => entry.id === id)?.archived)) {
+        status.textContent = 'Aktifkan kembali semua komponen paket terlebih dahulu.';
+        return;
+      }
+      item.archived = false;
+      render('Data diaktifkan kembali.');
+    }
+  });
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    const fields = new FormData(form);
+    const name = fields.get('name').trim();
+    if (!name) { status.textContent = 'Isi nama terlebih dahulu.'; return; }
+    const entry = {name,price:Number(fields.get('price'))};
+    if (tab === 'goods') entry.stock = Number(fields.get('stock'));
+    else {
+      entry.description = fields.get('description').trim();
+      entry.components = fields.getAll('component').map(Number);
+      if (!entry.components.length || !entry.description) { status.textContent = 'Isi deskripsi dan pilih minimal satu komponen.'; return; }
+    }
+    if (current) Object.assign(current,entry);
+    else data[tab].push({id:nextId++,...entry});
+    render(current ? 'Perubahan disimpan.' : 'Data ditambahkan.');
+  });
+  render();
+})();
+</script>

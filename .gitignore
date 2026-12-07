@@ -1,0 +1,9 @@
+.env
+/data/
+node_modules/
+.vercel/
+.env.*
+.vercel
+.env*
+.wrangler/
+.dev.vars*

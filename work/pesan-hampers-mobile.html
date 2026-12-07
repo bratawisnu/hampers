@@ -1,0 +1,203 @@
+<div id="hampers-mobile" class="viz-dotted-background">
+  <main class="hm-phone" aria-label="Pratinjau mobile Pesan Hampers">
+    <header class="hm-top">
+      <div class="hm-brand"><span class="hm-logo"><i data-lucide="gift" aria-hidden="true"></i></span>pesan hampers</div>
+      <select aria-label="Peran dalam demo" id="hm-role"><option>Pembeli</option><option>Penjual</option></select>
+    </header>
+    <section class="hm-content" id="hm-catalog">
+      <div class="hm-hero"><div class="hm-art" aria-hidden="true"><b></b></div><h1>Hadiah untuk<br>hari istimewa.</h1><p>Paket hantaran siap dipesan.</p></div>
+      <div class="hm-heading"><h2>Katalog hampers</h2><small>2 paket</small></div>
+      <div class="hm-products">
+        <article><div class="hm-photo"><div class="hm-art" aria-hidden="true"><b></b></div></div><h3>Teman Teh</h3><p>Teh melati, madu, kukis</p><strong>Rp185.000</strong><button type="button" data-add="0" aria-label="Tambah Teman Teh">+</button></article>
+        <article><div class="hm-photo hm-rose"><div class="hm-art" aria-hidden="true"><b></b></div></div><h3>Manis Berbagi</h3><p>Brownies, kukis, cokelat</p><strong>Rp235.000</strong><button type="button" data-add="1" aria-label="Tambah Manis Berbagi">+</button></article>
+      </div>
+      <p class="hm-note" id="hm-notice" aria-live="polite"></p>
+    </section>
+    <section class="hm-content" id="hm-cart" hidden>
+      <h1>Keranjang</h1><div id="hm-lines"></div>
+      <div class="hm-line"><strong>Subtotal</strong><strong id="hm-subtotal"></strong></div>
+      <button type="button" class="hm-cta" id="hm-continue" data-view="checkout">Lanjut checkout</button>
+    </section>
+    <section class="hm-content" id="hm-checkout" hidden>
+      <h1>Checkout</h1>
+      <form id="hm-form">
+        <label>Nama pemesan<input name="customer" required placeholder="Contoh Rani Putri"></label>
+        <label>Nomor WhatsApp<input type="tel" required placeholder="08xxxxxxxxxx"></label>
+        <label>Metode pemenuhan<select id="hm-method"><option value="pickup">Ambil di toko · Gratis</option><option value="ship">Kirim · Rp20.000</option></select></label>
+        <div id="hm-address" hidden><label>Nama penerima<input name="recipient"></label><label>Alamat pengiriman<textarea name="address"></textarea></label></div>
+        <div class="hm-line"><span>Ongkir</span><span id="hm-shipping"></span></div>
+        <div class="hm-line"><strong>Total</strong><strong id="hm-total"></strong></div>
+        <button class="hm-cta" type="submit">Buat pesanan demo</button>
+      </form>
+    </section>
+    <section class="hm-content" id="hm-orders" hidden><h1>Pesanan saya</h1><div id="hm-buyer-orders" aria-live="polite"></div></section>
+    <section class="hm-content" id="hm-seller" hidden>
+      <h1>Pesanan masuk</h1><div id="hm-seller-orders"></div>
+    </section>
+    <section class="hm-content" id="hm-stock" hidden>
+      <h1>Barang &amp; harga</h1>
+      <div class="hm-line"><div><strong>Teh melati</strong><small>TH-001 · 24 kotak tersedia</small></div><div><strong>Rp28.000</strong><small>Modal / kotak</small></div></div>
+      <div class="hm-line"><div><strong>Madu</strong><small>MD-002 · 18 botol tersedia</small></div><div><strong>Rp35.000</strong><small>Modal / botol</small></div></div>
+      <div class="hm-line"><div><strong>Kukis mentega</strong><small>KK-003 · 16 stoples tersedia</small></div><div><strong>Rp48.000</strong><small>Modal / stoples</small></div></div>
+    </section>
+    <nav class="hm-nav" id="hm-buyer-nav" aria-label="Menu pembeli">
+      <button data-view="catalog" aria-current="page"><i data-lucide="store" aria-hidden="true"></i>Katalog</button>
+      <button data-view="cart"><i data-lucide="shopping-bag" aria-hidden="true"></i><span id="hm-cart-label">Keranjang</span></button>
+      <button data-view="orders"><i data-lucide="receipt" aria-hidden="true"></i>Pesanan</button>
+    </nav>
+    <nav class="hm-nav" id="hm-seller-nav" aria-label="Menu penjual" hidden>
+      <button data-view="seller"><i data-lucide="clipboard-list" aria-hidden="true"></i>Pesanan masuk</button>
+      <button data-view="stock"><i data-lucide="boxes" aria-hidden="true"></i>Stok &amp; harga</button>
+    </nav>
+  </main>
+</div>
+<style>
+#hampers-mobile{padding:clamp(0px,3vw,22px);color-scheme:light dark}
+#hampers-mobile *{box-sizing:border-box}
+#hampers-mobile [hidden]{display:none!important}
+#hampers-mobile .hm-phone{--paper:light-dark(#fffdf9,#211c17);--ink:light-dark(#211d18,#fff1df);--soft:light-dark(#665b51,#ccc0ad);--line:light-dark(#e8ded2,#50443b);--accent:light-dark(#24523e,#b8d9a8);--on-accent:light-dark(#fff,#172719);margin:auto;max-width:410px;background:var(--paper);color:var(--ink);font:14px/1.45 system-ui,sans-serif;border:1px solid var(--line);border-radius:25px;overflow:hidden}
+#hampers-mobile .hm-top,#hampers-mobile .hm-line,#hampers-mobile .hm-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#hampers-mobile .hm-top{padding:14px 16px;border-bottom:1px solid var(--line)}
+#hampers-mobile .hm-brand{display:flex;gap:8px;align-items:center;font:700 20px Georgia,serif}
+#hampers-mobile .hm-logo{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:var(--accent);color:var(--on-accent)}
+#hampers-mobile button,#hampers-mobile select,#hampers-mobile input,#hampers-mobile textarea{font:inherit;color:inherit;background:var(--paper);border:1px solid var(--line);border-radius:9px;padding:8px;min-height:44px}
+#hampers-mobile button:disabled{opacity:.55}
+#hampers-mobile .hm-content{padding:16px;min-height:400px}
+#hampers-mobile h1,#hampers-mobile h2,#hampers-mobile h3,#hampers-mobile p{margin:0}
+#hampers-mobile h1{font:normal 32px/1.06 Georgia,serif}
+#hampers-mobile h2{font:normal 24px Georgia,serif}
+#hampers-mobile h3{font-size:14px}
+#hampers-mobile small,#hampers-mobile p{color:var(--soft)}
+#hampers-mobile .hm-hero{position:relative;isolation:isolate;overflow:hidden;border-radius:16px;background:light-dark(#e5ead9,#303e2f);padding:22px 12px 22px 16px}
+#hampers-mobile .hm-hero p{margin-top:8px;max-width:58%}
+#hampers-mobile .hm-heading{margin:18px 0 10px}
+#hampers-mobile .hm-products{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#hampers-mobile article{padding:8px;border:1px solid var(--line);border-radius:13px}
+#hampers-mobile article p{font-size:12px;margin:3px 0 8px;min-height:34px}
+#hampers-mobile article button{display:block;width:100%;margin-top:6px;font-size:19px;padding:0;color:var(--accent)}
+#hampers-mobile .hm-photo{height:93px;border-radius:8px;display:grid;place-items:center;background:light-dark(#f2e4cb,#43372c);margin-bottom:8px}
+#hampers-mobile .hm-rose{background:light-dark(#f0dcd6,#49322e)}
+#hampers-mobile .hm-art{--box:#b47d49;--lid:#d4a675;--ribbon:#546546;width:60px;height:44px;position:relative;transform:rotate(-9deg);border-radius:3px 3px 7px 7px;background:linear-gradient(90deg,var(--box) 41%,var(--ribbon) 41% 57%,var(--box) 57%);box-shadow:4px 8px 10px #2c1a1540}
+#hampers-mobile .hm-rose .hm-art{--box:#ab6a5c;--lid:#d8a28e;--ribbon:#6b3338;transform:rotate(8deg)}
+#hampers-mobile .hm-art::before{content:"";position:absolute;left:-3px;right:-3px;height:12px;top:-4px;border-radius:3px;background:linear-gradient(90deg,var(--lid) 42%,var(--ribbon) 42% 56%,var(--lid) 56%)}
+#hampers-mobile .hm-art b::before,#hampers-mobile .hm-art b::after{content:"";position:absolute;top:-13px;left:15px;width:13px;height:9px;border:2px solid var(--ribbon);border-radius:60% 60% 0 60%;transform:rotate(19deg)}
+#hampers-mobile .hm-art b::after{left:29px;transform:scaleX(-1) rotate(19deg)}
+#hampers-mobile .hm-hero .hm-art{position:absolute;z-index:-1;right:12%;top:47%;transform:rotate(12deg) scale(1.27)}
+#hampers-mobile .hm-note{margin-top:8px;min-height:21px}
+#hampers-mobile .hm-nav{display:flex;border-top:1px solid var(--line);padding:6px 8px;gap:6px}
+#hampers-mobile .hm-nav button{flex:1;display:grid;justify-items:center;gap:3px;border-color:transparent;font-size:12px;padding:5px 0}
+#hampers-mobile .hm-nav [aria-current]{color:var(--accent);background:light-dark(#e9efe3,#303e2f)}
+#hampers-mobile svg{width:17px;height:17px}
+#hampers-mobile .hm-line{padding:12px 0;border-bottom:1px solid var(--line)}
+#hampers-mobile .hm-line small{display:block}
+#hampers-mobile .hm-line button{margin-right:5px;min-width:44px}
+#hampers-mobile .hm-cta{width:100%;margin-top:14px;background:var(--accent);color:var(--on-accent);border-color:transparent}
+#hampers-mobile label{display:grid;gap:4px;margin-top:12px}
+#hampers-mobile input,#hampers-mobile textarea,#hampers-mobile form select{width:100%;font-size:16px}
+#hampers-mobile details{padding:12px 0;border-bottom:1px solid var(--line)}
+#hampers-mobile details p{margin-top:5px;overflow-wrap:anywhere}
+#hampers-mobile summary{min-height:44px;padding:10px 0}
+@media(max-width:360px){#hampers-mobile .hm-hero .hm-art{right:10%;transform:rotate(12deg) scale(.8)} #hampers-mobile .hm-hero h1{font-size:28px}}
+</style>
+<script>
+(() => {
+  const root = document.getElementById('hampers-mobile');
+  const get = id => root.querySelector('#hm-' + id);
+  const products = [{ name:'Teman Teh', price:185000 }, { name:'Manis Berbagi', price:235000 }];
+  const quantities = [0, 0];
+  const orders = [];
+  const rupiah = value => 'Rp' + new Intl.NumberFormat('id-ID').format(value);
+  const subtotal = () => products.reduce((total, item, index) => total + item.price * quantities[index], 0);
+  const shipping = () => get('method').value === 'ship' ? 20000 : 0;
+  function show(view) {
+    root.querySelectorAll('.hm-content').forEach(section => { section.hidden = section.id !== 'hm-' + view; });
+    root.querySelectorAll('.hm-nav button').forEach(button => {
+      if (button.dataset.view === (view === 'checkout' ? 'cart' : view)) button.setAttribute('aria-current', 'page');
+      else button.removeAttribute('aria-current');
+    });
+  }
+  function renderCart() {
+    get('lines').innerHTML = products.map((item, index) => quantities[index] ?
+      '<div class="hm-line"><div><strong>' + item.name + '</strong><small>' + rupiah(item.price) + ' × ' + quantities[index] + '</small></div><button data-remove="' + index + '" aria-label="Kurangi ' + item.name + '">−</button></div>' : '').join('') ||
+      '<p>Keranjang masih kosong.</p>';
+    const count = quantities[0] + quantities[1];
+    get('cart-label').textContent = count ? 'Keranjang (' + count + ')' : 'Keranjang';
+    get('subtotal').textContent = rupiah(subtotal());
+    get('continue').disabled = !count;
+    get('shipping').textContent = rupiah(shipping());
+    get('total').textContent = rupiah(subtotal() + shipping());
+  }
+  function renderOrders() {
+    const sample = {number:'PH-1001', customer:'Rani Putri (contoh)', method:'Ambil di toko', items:'1 × Teman Teh', total:185000};
+    for (const [target, entries, seller] of [['buyer-orders',orders,false],['seller-orders',[...orders,sample],true]]) {
+      const container = get(target);
+      container.replaceChildren();
+      if (!entries.length) container.textContent = 'Belum ada pesanan demo.';
+      for (const order of entries) {
+        const detail = document.createElement('details');
+        const summary = document.createElement('summary');
+        summary.textContent = order.number + ' · Menunggu pembayaran';
+        detail.append(summary);
+        for (const line of [seller ? order.customer : '', seller && order.recipient ? order.recipient + ' · ' + order.address : '', order.items, order.method, 'Transfer bank · ' + rupiah(order.total)]) {
+          if (!line) continue;
+          const paragraph = document.createElement('p');
+          paragraph.textContent = line;
+          detail.append(paragraph);
+        }
+        container.append(detail);
+      }
+    }
+  }
+  root.addEventListener('click', event => {
+    const button = event.target.closest('button');
+    if (!button) return;
+    if (button.dataset.view) show(button.dataset.view);
+    if (button.dataset.add !== undefined) {
+      const index = Number(button.dataset.add);
+      quantities[index]++;
+      get('notice').textContent = quantities[index] + ' × ' + products[index].name + ' di keranjang.';
+      renderCart();
+    }
+    if (button.dataset.remove !== undefined) {
+      quantities[Number(button.dataset.remove)]--;
+      renderCart();
+    }
+  });
+  get('role').addEventListener('change', () => {
+    const seller = get('role').value === 'Penjual';
+    get('buyer-nav').hidden = seller;
+    get('seller-nav').hidden = !seller;
+    show(seller ? 'seller' : 'catalog');
+  });
+  get('method').addEventListener('change', () => {
+    const delivery = shipping() > 0;
+    get('address').hidden = !delivery;
+    get('form').elements.recipient.required = delivery;
+    get('form').elements.address.required = delivery;
+    renderCart();
+  });
+  get('form').addEventListener('submit', event => {
+    event.preventDefault();
+    if (!subtotal()) return;
+    const fields = new FormData(event.currentTarget);
+    const delivery = shipping() > 0;
+    orders.unshift({
+      number:'PH-' + (1002 + orders.length),
+      customer: fields.get('customer'),
+      recipient: delivery ? fields.get('recipient') : '',
+      address: delivery ? fields.get('address') : '',
+      method: delivery ? 'Pengiriman' : 'Ambil di toko',
+      items: products.map((product, index) => quantities[index] ? quantities[index] + ' × ' + product.name : '').filter(Boolean).join(', '),
+      total: subtotal() + shipping()
+    });
+    quantities.fill(0);
+    get('notice').textContent = '';
+    event.currentTarget.reset();
+    get('method').dispatchEvent(new Event('change'));
+    renderOrders();
+    show('orders');
+  });
+  renderCart();
+  renderOrders();
+})();
+</script>
