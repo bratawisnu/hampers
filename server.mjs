@@ -21,6 +21,7 @@ const handler = createApp({
     appId: process.env.FIREBASE_APP_ID
   }),
   loginScript: readFileSync(new URL('./public/reseller-login.js', import.meta.url)),
+  googleMark: readFileSync(new URL('./public/google-mark.png', import.meta.url)),
   paymentInstructions: process.env.RESELLER_PAYMENT_INSTRUCTIONS,
   vercelRouting: hosted,
   secureCookies: process.env.COOKIE_SECURE === '1',

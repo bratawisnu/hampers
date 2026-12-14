@@ -96,3 +96,16 @@ if (orderSourceSelect) {
   document.getElementById('order-source-submit').hidden = true;
   orderSourceSelect.addEventListener('change', () => orderSourceSelect.form.requestSubmit());
 }
+
+const resellerAccount = document.querySelector('[data-reseller-account]');
+if (resellerAccount) {
+  document.addEventListener('click', event => {
+    if (resellerAccount.open && !resellerAccount.contains(event.target)) resellerAccount.open = false;
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || !resellerAccount.open) return;
+    const restoreFocus = resellerAccount.contains(document.activeElement);
+    resellerAccount.open = false;
+    if (restoreFocus) resellerAccount.querySelector('summary').focus();
+  });
+}

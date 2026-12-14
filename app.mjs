@@ -65,7 +65,7 @@ export async function initializeDatabase(db) {
   });
 }
 
-export function createApp({ db, username, password, hosted = false, vercelRouting = false, secureCookies = false, clientAddressHeader, stylesheet, script, firebase, loginScript, paymentInstructions }) {
+export function createApp({ db, username, password, hosted = false, vercelRouting = false, secureCookies = false, clientAddressHeader, stylesheet, script, firebase, loginScript, googleMark, paymentInstructions }) {
   const statuses = ['Menunggu pembayaran', 'Diproses', 'Siap diserahkan', 'Selesai'];
   const isArchivedOrder = status => status === statuses.at(-1) || status === 'Dibatalkan';
   const sessionLifetime = 8 * 60 * 60 * 1000;
@@ -124,11 +124,8 @@ export function createApp({ db, username, password, hosted = false, vercelRoutin
     }).join('');
     const field = (key, label, attrs = '') => `<label>${label}<input name="${key}" ${attrs} maxlength="100" value="${escape(values.get(key) || '')}"></label>`;
     const heading = reseller
-      ? `<section class="panel"><h1>Portal reseller</h1><p>${escape(reseller.username)}</p>
-          <nav class="owner-actions"><a class="owner-control" href="/reseller?view=riwayat">Riwayat pesanan</a>
-          ${resellerLogout(reseller)}</nav></section>`
-      : `<section class="hero"><div><h1>Siapkan hampers<br>untuk Lebaran.</h1><p>Pilih hampers dan sertakan ucapan Lebaran untuk keluarga, sahabat, dan rekan kerja.</p>
-          <a href="/login">Masuk reseller</a></div><div class="art" aria-hidden="true"><span class="gift"><i></i></span></div></section>`;
+      ? resellerHeader(reseller, 'Portal reseller')
+      : `<section class="hero"><div><h1>Siapkan hampers<br>untuk Lebaran.</h1><p>Pilih hampers dan sertakan ucapan Lebaran untuk keluarga, sahabat, dan rekan kerja.</p></div><div class="art" aria-hidden="true"><span class="gift"><i></i></span></div></section>`;
     const orderMethods = reseller ? Object.entries(methods).filter(([key]) => key !== 'cod') : Object.entries(methods);
     return layout(reseller ? 'Portal reseller' : 'Katalog', `${heading}
       <form action="${reseller ? '/reseller/pesan' : '/pesan'}" method="post" id="checkout">
@@ -604,14 +601,42 @@ export function createApp({ db, username, password, hosted = false, vercelRoutin
   const resellerLogout = session => `<form action="/reseller/logout" method="post">
     ${csrfField(session)}<button class="owner-control">Keluar</button></form>`;
 
+  function resellerHeader(session, title, history = false) {
+    return `<header class="panel reseller-header">
+      <div><h1>${title}</h1>${history ? '<a class="reseller-back" href="/reseller">Kembali ke katalog reseller</a>' : ''}</div>
+      <details class="reseller-account" data-reseller-account>
+        <summary aria-label="Menu akun reseller" title="Menu akun reseller"><span class="reseller-account-icon" aria-hidden="true"></span></summary>
+        <div class="reseller-account-popover">
+          <div class="reseller-account-info">
+            <strong>${escape(session.username)}</strong>
+            <span>${escape(session.email)}</span>
+            <span>${escape(session.phone)}</span>
+          </div>
+          <nav aria-label="Akun reseller">
+            <a href="/reseller?view=riwayat"${history ? ' aria-current="page"' : ''}>Riwayat pesanan</a>
+            ${resellerLogout(session)}
+          </nav>
+        </div>
+      </details>
+    </header>`;
+  }
+
   function resellerLogin(csrf) {
-    return layout('Masuk reseller', `<section class="panel login"><h1>Masuk reseller</h1>
-      ${firebase ? `<button id="google-sign-in" class="button" type="button" disabled
-        data-firebase="${escape(JSON.stringify(firebase.config))}" data-csrf="${csrf}">Masuk dengan Google</button>
-        <p role="alert" id="login-error"></p><noscript>Aktifkan JavaScript untuk masuk dengan Google.</noscript>
-        <script type="module" src="/reseller-login.js"></script>` :
-        '<p>Firebase Authentication belum dikonfigurasi.</p>'}
-      <p><a href="/">Kembali ke katalog</a></p></section>`);
+    return layout('Masuk ke akun reseller', `<section class="panel reseller-login" aria-labelledby="reseller-login-title">
+      <h1 id="reseller-login-title">Masuk ke akun reseller</h1>
+      <p class="reseller-login-intro">Lihat harga khusus dan pantau pesanan Anda.</p>
+      ${firebase ? `<div class="reseller-login-action">
+        <button id="google-sign-in" class="google-sign-in" type="button" disabled
+          data-firebase="${escape(JSON.stringify(firebase.config))}" data-csrf="${csrf}">
+          ${googleMark ? '<img src="/google-mark.png" alt="" width="18" height="18">' : ''}
+          <span>login dengan google</span>
+        </button>
+        <p role="alert" id="login-error" class="reseller-login-error"></p>
+        <noscript>Aktifkan JavaScript untuk masuk dengan Google.</noscript>
+        <script type="module" src="/reseller-login.js"></script>
+      </div>` : '<p>Firebase Authentication belum dikonfigurasi.</p>'}
+      <a class="reseller-login-back" href="/"><span aria-hidden="true">←</span> Kembali ke katalog</a>
+    </section>`);
   }
 
   function resellerApplication(session, error = '', fields) {
@@ -655,9 +680,7 @@ export function createApp({ db, username, password, hosted = false, vercelRoutin
       <strong>${orderAmount(order)}</strong>
       ${order.status === statuses[0] ? `<p>${escape(paymentInstructions || 'Hubungi penjual untuk instruksi pembayaran.')}</p>` : ''}
     </article>`).join('');
-    return layout('Riwayat pesanan reseller', `<section class="panel"><h1>Riwayat pesanan</h1>
-      <nav class="owner-actions"><a class="owner-control" href="/reseller">Kembali ke katalog reseller</a>
-      ${resellerLogout(session)}</nav></section>
+    return layout('Riwayat pesanan reseller', `${resellerHeader(session, 'Riwayat pesanan', true)}
       ${orders.some(order => order.id === selectedId) ? '<p role="status">Pesanan tercatat.</p>' : ''}
       <div class="owner-list">${cards || '<p>Belum ada pesanan.</p>'}</div>`);
   }
@@ -771,6 +794,7 @@ export function createApp({ db, username, password, hosted = false, vercelRoutin
         return await handleReseller(req, res, path, url.searchParams);
       }
       if (method === 'GET' && path === '/style.css' && stylesheet) return respond(res, 200, stylesheet, 'text/css');
+      if (method === 'GET' && path === '/google-mark.png' && googleMark) return respond(res, 200, googleMark, 'image/png');
       if (method === 'GET' && path === '/reseller-login.js' && loginScript) return respond(res, 200, loginScript, 'text/javascript');
       if (method === 'GET' && path === '/checkout.js' && script) return respond(res, 200, script, 'text/javascript');
       const photo = /^\/foto-paket\/(\d+)$/.exec(path);
