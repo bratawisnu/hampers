@@ -90,7 +90,17 @@ footer.shell{margin-top:2rem;border-top:1px solid var(--line);padding-block:1rem
 .owner-editor input[type=file]{padding:.45rem;max-width:100%}
 .catalog-preview-trigger{position:relative;display:block;width:100%;aspect-ratio:4 / 5;min-height:0;background:#f0dfc2;padding:0;border:0;border-radius:0;overflow:hidden;cursor:zoom-in}
 .catalog-preview-trigger:focus-visible{outline-offset:-4px}
-.catalog-preview-label{position:absolute;right:.5rem;bottom:.5rem;padding:.2rem .55rem;border-radius:.7rem;background:#24271e;color:white;font-size:.8rem}
+.catalog-preview-icon{position:relative;display:grid;place-items:center;width:36px;height:36px;min-height:36px;padding:0;border:1px solid rgb(255 255 255 / .3);border-radius:.55rem;background:rgb(21 29 23 / .53);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);color:#fff}
+.catalog-card-media{position:relative}
+.catalog-card-download{position:absolute;right:.5rem;bottom:.5rem}
+.catalog-preview-actions{display:flex;align-items:center;gap:.4rem;flex:none}
+.catalog-preview-actions form{display:flex;margin:0}
+.catalog-preview-actions .catalog-preview-icon{background:rgb(255 255 255 / .14)}
+.catalog-preview-actions .catalog-preview-icon[hidden]{display:none}
+.catalog-download-icon::before{content:'';position:absolute;top:calc(50% - 9px);left:calc(50% - 1px);width:2px;height:12px;background:currentColor}
+.catalog-download-icon::after{content:'';width:20px;height:22px;background:linear-gradient(currentColor,currentColor) bottom/100% 2px no-repeat,linear-gradient(45deg,transparent 44%,currentColor 45% 64%,transparent 65%) 4px 7px/6px 7px no-repeat,linear-gradient(-45deg,transparent 44%,currentColor 45% 64%,transparent 65%) 10px 7px/6px 7px no-repeat}
+.catalog-close-icon::before,.catalog-close-icon::after{content:'';position:absolute;width:15px;height:2px;border-radius:2px;background:currentColor;transform:rotate(45deg)}
+.catalog-close-icon::after{transform:rotate(-45deg)}
 .catalog-preview{position:fixed;inset:0;width:100%;height:100%;height:100dvh;max-width:none;max-height:none;margin:0;border:0;padding:0;background:#171a17;color:white}
 .catalog-preview[open]{display:grid;grid-template-rows:auto minmax(0,1fr)}
 .catalog-preview header{display:flex;align-items:center;justify-content:space-between;gap:.75rem;padding:.65rem max(1rem,env(safe-area-inset-right)) .65rem max(1rem,env(safe-area-inset-left));background:#242923;border:0}

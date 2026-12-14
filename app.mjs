@@ -92,11 +92,12 @@ export function createApp({ db, username, password, hosted = false, vercelRoutin
       const stock = availability(product, items);
       const quantity = Math.min(stock, Math.max(0, Number(values.get('qty' + product.id)) || 0));
       return `<article class="product">
-        <button class="catalog-preview-trigger" type="button" aria-haspopup="dialog" aria-label="Perbesar foto ${escape(product.name)}" data-preview-title="${escape(product.name)}">
+        <div class="catalog-card-media"><button class="catalog-preview-trigger" type="button" aria-haspopup="dialog" aria-label="Perbesar foto ${escape(product.name)}" data-preview-title="${escape(product.name)}">
         ${product.has_image
           ? `<img class="catalog-photo" src="/foto-paket/${product.id}" alt="Paket ${escape(product.name)}" loading="lazy">`
           : `<span class="art art-${product.id}" aria-hidden="true"><span class="gift"><i></i></span></span>`}
-        <span class="catalog-preview-label" aria-hidden="true">Perbesar</span></button>
+        </button>
+        <button class="catalog-preview-icon catalog-download-icon catalog-card-download" type="button" aria-label="Unduh foto ${escape(product.name)}" title="Unduh foto"></button></div>
         <div class="product-info"><p class="meta">${stock ? stock + ' paket tersedia' : 'Stok habis'}</p>
         <h3>${escape(product.name)}</h3><p>${escape(product.description)}</p><strong>${rupiah(product.price)}</strong>
         <label class="quantity">Jumlah paket <input type="number" name="qty${product.id}" min="0" max="${stock}" value="${quantity}" data-price="${product.price}" data-name="${escape(product.name)}" ${stock ? '' : 'disabled'}></label></div>
@@ -124,7 +125,10 @@ export function createApp({ db, username, password, hosted = false, vercelRoutin
       </aside></div></section></form>
       <dialog class="catalog-preview" id="catalog-preview" aria-labelledby="catalog-preview-title">
         <header><h2 id="catalog-preview-title"></h2>
-        <form method="dialog"><button type="submit">Tutup</button></form></header>
+        <div class="catalog-preview-actions">
+          <a class="catalog-preview-icon catalog-download-icon" aria-label="Unduh foto" title="Unduh foto" download hidden></a>
+          <form method="dialog"><button class="catalog-preview-icon catalog-close-icon" type="submit" aria-label="Tutup" title="Tutup" autofocus></button></form>
+        </div></header>
         <div class="catalog-preview-media"></div>
       </dialog>`);
   }

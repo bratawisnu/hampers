@@ -23,16 +23,64 @@ if (form) {
   render();
 }
 
+function illustrationDownload(art) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 800;
+  canvas.height = 1000;
+  const context = canvas.getContext('2d');
+  const gift = getComputedStyle(art.querySelector('.gift'));
+  const box = gift.getPropertyValue('--box').trim();
+  const lid = gift.getPropertyValue('--lid').trim();
+  const ribbon = gift.getPropertyValue('--ribbon').trim();
+  context.fillStyle = getComputedStyle(art).backgroundColor;
+  context.fillRect(0, 0, 800, 1000);
+  context.translate(400, 500);
+  const rotation = new DOMMatrix(gift.transform);
+  context.transform(rotation.a, rotation.b, rotation.c, rotation.d, rotation.e, rotation.f);
+  context.fillStyle = box;
+  context.fillRect(-150, -91, 300, 205);
+  context.fillStyle = lid;
+  context.fillRect(-165, -114, 330, 52);
+  context.fillStyle = ribbon;
+  context.fillRect(-23, -114, 46, 228);
+  context.strokeStyle = ribbon;
+  context.lineWidth = 8;
+  for (const side of [-1, 1]) {
+    context.beginPath();
+    context.moveTo(0, -114);
+    context.bezierCurveTo(side * 135, -155, side * 33, -221, 0, -114);
+    context.stroke();
+  }
+  return canvas.toDataURL('image/png');
+}
+
+function setPhotoDownload(link, trigger) {
+  const artwork = trigger.firstElementChild;
+  const isPhoto = artwork.tagName === 'IMG';
+  link.href = isPhoto ? artwork.src : illustrationDownload(artwork);
+  link.download = isPhoto ? '' : trigger.dataset.previewTitle + '.png';
+}
+
 const preview = document.getElementById('catalog-preview');
 if (form && preview) {
   const title = document.getElementById('catalog-preview-title');
+  const download = preview.querySelector('.catalog-download-icon');
   const media = preview.querySelector('.catalog-preview-media');
   form.addEventListener('click', event => {
+    const cardDownload = event.target.closest('.catalog-card-download');
+    if (cardDownload) {
+      const link = document.createElement('a');
+      setPhotoDownload(link, cardDownload.previousElementSibling);
+      link.click();
+      return;
+    }
     const trigger = event.target.closest('.catalog-preview-trigger');
     if (!trigger) return;
     const expanded = trigger.firstElementChild.cloneNode(true);
     expanded.removeAttribute('loading');
     title.textContent = trigger.dataset.previewTitle;
+    setPhotoDownload(download, trigger);
+    download.hidden = false;
     media.replaceChildren(expanded);
     preview.showModal();
   });
