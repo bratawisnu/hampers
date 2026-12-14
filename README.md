@@ -38,6 +38,7 @@ Aplikasi memakai satu Vercel Function Node.js dengan Turso untuk penyimpanan pro
    - `TURSO_DATABASE_URL` dengan URL database Turso.
    - `TURSO_AUTH_TOKEN` dengan token akses tulis.
    - `OWNER_PASSWORD` dengan password produksi baru. `OWNER_USERNAME` opsional dan menggunakan `hampers` secara bawaan.
+   - Untuk login reseller, isi `FIREBASE_API_KEY`, `FIREBASE_AUTH_DOMAIN`, `FIREBASE_PROJECT_ID`, dan `FIREBASE_APP_ID` dari konfigurasi aplikasi web Firebase. Tambahkan hostname produksi Vercel ke **Authentication → Settings → Authorized domains** di Firebase.
 5. Jalankan `npx vercel --prod`. Setelah URL muncul, buka katalog dan `/owner`. Uji foto, checkout, lalu cek bahwa pesanan masuk ke panel penjual.
 
 Folder `data/` dan file `.env` dikecualikan dari unggahan. Jangan masukkan token atau password ke Git.

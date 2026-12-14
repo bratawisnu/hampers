@@ -8,6 +8,10 @@
   },
   "rewrites": [
     {
+      "source": "/",
+      "destination": "/api/index?__pesan_path=/"
+    },
+    {
       "source": "/:path*",
       "destination": "/api/index?__pesan_path=/:path*"
     }
