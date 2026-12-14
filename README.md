@@ -52,3 +52,22 @@ Cloudflare Workers Free menjalankan aplikasi dan SQLite Durable Objects menyimpa
 4. Buka URL yang ditampilkan Wrangler dan periksa katalog, login `/owner`, foto paket, serta checkout.
 
 Database Cloudflare baru diisi katalog contoh. Data SQLite lokal memerlukan migrasi terpisah. File `.env.cloudflare` dikecualikan dari Git dan bukan bagian dari aset publik.
+
+## Portal reseller di localhost
+
+1. Buka [Firebase Console](https://console.firebase.google.com/), pilih proyek pengembangan, lalu daftarkan aplikasi web di **Project settings → General → Your apps**. Salin empat nilai dari objek `firebaseConfig`.
+2. Di **Authentication → Sign-in method**, aktifkan **Google** dan pilih email dukungan proyek jika diminta. Di **Authentication → Settings → Authorized domains**, tambahkan `localhost` jika belum terdaftar.
+3. Buat file privat `.env` dengan konfigurasi di bawah, jalankan `npm start`, lalu buka [localhost:3000/login](http://localhost:3000/login). Klik **Masuk dengan Google** dan pilih akun Google untuk pengajuan reseller. Isi username dan nomor WhatsApp. Server memverifikasi token Firebase dengan kunci publik Google.
+
+   ```dotenv
+   OWNER_PASSWORD=isi_password_penjual
+   FIREBASE_API_KEY=nilai_apiKey
+   FIREBASE_AUTH_DOMAIN=nilai_authDomain
+   FIREBASE_PROJECT_ID=nilai_projectId
+   FIREBASE_APP_ID=nilai_appId
+   # Opsional. Instruksi ditampilkan untuk pesanan yang menunggu pembayaran.
+   RESELLER_PAYMENT_INSTRUCTIONS="Hubungi kami untuk konfirmasi pembayaran dan ongkir."
+   ```
+
+4. Buka [localhost:3000/owner](http://localhost:3000/owner), lalu setujui akun di menu **Reseller**. Di **Catalog**, isi **Harga reseller** pada paket yang ingin ditawarkan.
+5. Di [localhost:3000/reseller](http://localhost:3000/reseller), reseller dapat memesan untuk pengambilan atau pengiriman ke penerima, lalu melihat rincian dan status di **Riwayat pesanan**. Owner memprosesnya melalui menu **Order** dan bisa memfilter sumber **Reseller**.

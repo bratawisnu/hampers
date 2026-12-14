@@ -20,6 +20,15 @@ export async function initializeDatabase(db) {
     CREATE TABLE IF NOT EXISTS package_images (
       package_id INTEGER PRIMARY KEY REFERENCES packages(id), mime TEXT NOT NULL, bytes BLOB NOT NULL
     );
+    CREATE TABLE IF NOT EXISTS resellers (
+      id TEXT PRIMARY KEY, google_sub TEXT NOT NULL UNIQUE, email TEXT NOT NULL,
+      business TEXT NOT NULL DEFAULT '', phone TEXT NOT NULL DEFAULT '',
+      status TEXT NOT NULL DEFAULT 'draft' CHECK (status IN ('draft','pending','active','rejected','disabled'))
+    );
+    CREATE TABLE IF NOT EXISTS reseller_sessions (
+      token TEXT PRIMARY KEY, reseller_id TEXT NOT NULL REFERENCES resellers(id),
+      csrf TEXT NOT NULL, expires INTEGER NOT NULL
+    );
     CREATE TABLE IF NOT EXISTS orders (
       id TEXT PRIMARY KEY, name TEXT NOT NULL, phone TEXT NOT NULL, method TEXT NOT NULL,
       recipient TEXT NOT NULL, address TEXT NOT NULL, message TEXT NOT NULL,
@@ -37,6 +46,15 @@ export async function initializeDatabase(db) {
         await db.exec('ALTER TABLE ' + table + ' ADD COLUMN active INTEGER NOT NULL DEFAULT 1');
       }
     }
+    for (const [table, column, type] of [
+      ['packages', 'reseller_price', 'INTEGER'],
+      ['orders', 'reseller_id', 'TEXT REFERENCES resellers(id)']
+    ]) {
+      if (!(await db.all('PRAGMA table_info(' + table + ')')).some(entry => entry.name === column)) {
+        await db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${type}`);
+      }
+    }
+    await db.exec('CREATE INDEX IF NOT EXISTS orders_reseller ON orders (reseller_id, created)');
     if (!(await db.all('PRAGMA table_info(items)')).some(column => column.name === 'sell_price')) {
       await db.exec('ALTER TABLE items ADD COLUMN sell_price INTEGER');
     }
@@ -47,7 +65,7 @@ export async function initializeDatabase(db) {
   });
 }
 
-export function createApp({ db, username, password, hosted = false, vercelRouting = false, secureCookies = false, clientAddressHeader, stylesheet, script }) {
+export function createApp({ db, username, password, hosted = false, vercelRouting = false, secureCookies = false, clientAddressHeader, stylesheet, script, firebase, loginScript, paymentInstructions }) {
   const statuses = ['Menunggu pembayaran', 'Diproses', 'Siap diserahkan', 'Selesai'];
   const isArchivedOrder = status => status === statuses.at(-1) || status === 'Dibatalkan';
   const sessionLifetime = 8 * 60 * 60 * 1000;
@@ -86,10 +104,11 @@ export function createApp({ db, username, password, hosted = false, vercelRoutin
     <main class="shell">${contents}</main><footer class="shell">Pesan Hampers</footer></body></html>`;
   }
 
-  async function storefront(message = '', values = new URLSearchParams()) {
+  async function storefront(message = '', values = new URLSearchParams(), reseller = null) {
     const items = await inventory();
     const cards = (await activeProducts()).map(product => {
-      const stock = availability(product, items);
+      const price = reseller ? product.reseller_price : product.price;
+      const stock = price === null ? 0 : availability(product, items);
       const quantity = Math.min(stock, Math.max(0, Number(values.get('qty' + product.id)) || 0));
       return `<article class="product">
         <div class="catalog-card-media"><button class="catalog-preview-trigger" type="button" aria-haspopup="dialog" aria-label="Perbesar foto ${escape(product.name)}" data-preview-title="${escape(product.name)}">
@@ -98,24 +117,32 @@ export function createApp({ db, username, password, hosted = false, vercelRoutin
           : `<span class="art art-${product.id}" aria-hidden="true"><span class="gift"><i></i></span></span>`}
         </button>
         <button class="catalog-preview-icon catalog-download-icon catalog-card-download" type="button" aria-label="Unduh foto ${escape(product.name)}" title="Unduh foto"></button></div>
-        <div class="product-info"><p class="meta">${stock ? stock + ' paket tersedia' : 'Stok habis'}</p>
-        <h3>${escape(product.name)}</h3><p>${escape(product.description)}</p><strong>${rupiah(product.price)}</strong>
-        <label class="quantity">Jumlah paket <input type="number" name="qty${product.id}" min="0" max="${stock}" value="${quantity}" data-price="${product.price}" data-name="${escape(product.name)}" ${stock ? '' : 'disabled'}></label></div>
+        <div class="product-info"><p class="meta">${price === null ? 'Belum tersedia untuk reseller' : stock ? stock + ' paket tersedia' : 'Stok habis'}</p>
+        <h3>${escape(product.name)}</h3><p>${escape(product.description)}</p>${price === null ? '' : `<strong>${rupiah(price)}</strong>`}
+        <label class="quantity">Jumlah paket <input type="number" name="qty${product.id}" min="0" max="${stock}" value="${quantity}" data-price="${price ?? 0}" data-name="${escape(product.name)}" ${stock ? '' : 'disabled'}></label></div>
       </article>`;
     }).join('');
     const field = (key, label, attrs = '') => `<label>${label}<input name="${key}" ${attrs} maxlength="100" value="${escape(values.get(key) || '')}"></label>`;
-    return layout('Katalog', `<section class="hero"><div><h1>Siapkan hampers<br>untuk Lebaran.</h1><p>Pilih hampers dan sertakan ucapan Lebaran untuk keluarga, sahabat, dan rekan kerja.</p></div><div class="art" aria-hidden="true"><span class="gift"><i></i></span></div></section>
-      <form action="/pesan" method="post" id="checkout">
+    const heading = reseller
+      ? `<section class="panel"><h1>Portal reseller</h1><p>${escape(reseller.username)}</p>
+          <nav class="owner-actions"><a class="owner-control" href="/reseller?view=riwayat">Riwayat pesanan</a>
+          ${resellerLogout(reseller)}</nav></section>`
+      : `<section class="hero"><div><h1>Siapkan hampers<br>untuk Lebaran.</h1><p>Pilih hampers dan sertakan ucapan Lebaran untuk keluarga, sahabat, dan rekan kerja.</p>
+          <a href="/login">Masuk reseller</a></div><div class="art" aria-hidden="true"><span class="gift"><i></i></span></div></section>`;
+    const orderMethods = reseller ? Object.entries(methods).filter(([key]) => key !== 'cod') : Object.entries(methods);
+    return layout(reseller ? 'Portal reseller' : 'Katalog', `${heading}
+      <form action="${reseller ? '/reseller/pesan' : '/pesan'}" method="post" id="checkout">
+      ${reseller ? csrfField(reseller) : ''}
       <h2 id="katalog">Katalog hampers</h2><div class="products">${cards || '<p>Belum ada paket tersedia.</p>'}</div>
       <section class="checkout" id="keranjang"><h2>Keranjang dan pemesanan</h2>
       ${message ? `<p role="alert" class="error">${escape(message)}</p>` : ''}
       <div class="checkout-grid"><div><fieldset><legend>Data pemesan</legend>
-        ${field('name','Nama lengkap','required autocomplete="name"')}
-        ${field('phone','Nomor WhatsApp','required type="tel" autocomplete="tel"')}
+        ${reseller ? `<p>${escape(reseller.username)} · ${escape(reseller.phone)}</p>` :
+          field('name','Nama lengkap','required autocomplete="name"') + field('phone','Nomor WhatsApp','required type="tel" autocomplete="tel"')}
       </fieldset><fieldset><legend>Pemenuhan</legend>
-        <label>Metode<select name="method">${Object.entries(methods).map(([key, method]) =>
+        <label>Metode<select name="method">${orderMethods.map(([key, method]) =>
         `<option value="${key}"${values.get('method') === key ? ' selected' : ''}>${method.label} - ${method.fee}</option>`).join('')}</select></label>
-        <div id="delivery">${field('recipient','Nama penerima')}<label>Alamat dan kontak penerima<textarea name="address" maxlength="500" rows="2">${escape(values.get('address') || '')}</textarea></label></div>
+        <div id="delivery">${field('recipient','Nama penerima')}${reseller ? field('recipientPhone','Nomor telepon penerima','type="tel"') : ''}<label>${reseller ? 'Alamat penerima' : 'Alamat dan kontak penerima'}<textarea name="address" maxlength="500" rows="2">${escape(values.get('address') || '')}</textarea></label></div>
         <label>Ucapan untuk penerima <small>Opsional</small><textarea name="message" maxlength="300" rows="2">${escape(values.get('message') || '')}</textarea></label>
       </fieldset></div>
       <aside class="summary"><h3>Ringkasan pesanan</h3><p id="cart-items">Pilih jumlah paket di katalog.</p>
@@ -135,26 +162,37 @@ export function createApp({ db, username, password, hosted = false, vercelRoutin
 
   class InputError extends Error {}
 
-  async function createOrder(fields) {
+  async function createOrder(fields, reseller = null) {
     const orderId = fields.get('orderId') || '';
     if (!/^[a-f0-9]{24}$/.test(orderId)) throw new InputError('Muat ulang formulir untuk membuat pesanan.');
     return db.transaction(async db => {
-      if (await db.get('SELECT id FROM orders WHERE id = ?', orderId)) return orderId;
+      if (reseller && !(await db.get("SELECT id FROM resellers WHERE id = ? AND status = 'active'", reseller.reseller_id))) {
+        throw new InputError('Akun reseller tidak aktif.');
+      }
+      const existing = await db.get('SELECT reseller_id FROM orders WHERE id = ?', orderId);
+      if (existing) {
+        if (existing.reseller_id === (reseller?.reseller_id ?? null)) return orderId;
+        throw new InputError('Muat ulang formulir untuk membuat pesanan.');
+      }
       const read = (key, max) => {
         const value = (fields.get(key) || '').trim();
         if (value.length > max) throw new InputError('Periksa panjang data yang diisi.');
         return value;
       };
-      const name = read('name', 100);
-      const phone = read('phone', 100);
+      const name = reseller?.username ?? read('name', 100);
+      const phone = reseller?.phone ?? read('phone', 100);
       const method = read('method', 10);
       const needsAddress = method === 'cod' || method === 'delivery';
       const recipient = needsAddress ? read('recipient', 100) : '';
       const address = needsAddress ? read('address', 500) : '';
+      const recipientPhone = reseller && needsAddress ? read('recipientPhone', 25) : '';
       const message = read('message', 300);
       if (!name || !/^[+0-9() -]{7,25}$/.test(phone)) throw new InputError('Isi nama dan nomor WhatsApp yang valid.');
-      if (!Object.hasOwn(methods, method) || (needsAddress && (!recipient || !address))) {
+      if (!Object.hasOwn(methods, method) || (reseller && method === 'cod') || (needsAddress && (!recipient || !address))) {
         throw new InputError('Lengkapi metode dan data penerima.');
+      }
+      if (reseller && needsAddress && !/^[+0-9() -]{7,25}$/.test(recipientPhone)) {
+        throw new InputError('Isi nomor telepon penerima yang valid.');
       }
       const lines = [];
       const needed = new Map();
@@ -166,7 +204,9 @@ export function createApp({ db, username, password, hosted = false, vercelRoutin
         const components = componentsOf(product);
         if (!product.active || !components.length) throw new InputError('Paket sudah tidak tersedia.');
         const unitCost = components.reduce((sum, itemId) => sum + (costs.get(itemId) ?? 0), 0);
-        lines.push({ name: product.name, price: product.price, qty, components, unitCost });
+        const price = reseller ? product.reseller_price : product.price;
+        if (price === null) throw new InputError('Paket belum memiliki harga reseller.');
+        lines.push({ name: product.name, price, qty, components, unitCost });
         for (const itemId of components) needed.set(itemId, (needed.get(itemId) || 0) + qty);
       }
       if (!lines.length) throw new InputError('Tambahkan minimal satu paket.');
@@ -174,7 +214,10 @@ export function createApp({ db, username, password, hosted = false, vercelRoutin
         if (!(await db.run('UPDATE items SET stock = stock - ? WHERE id = ? AND stock >= ? AND active = 1', quantity, key, quantity)).changes) throw new InputError('Stok komponen tidak cukup. Kurangi jumlah paket dan coba lagi.');
       }
       const total = lines.reduce((sum, line) => sum + line.price * line.qty, 0);
-      await db.run('INSERT INTO orders VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', orderId, name, phone, method, recipient, address, message, total, new Date().toISOString(), statuses[0], JSON.stringify(lines));
+      await db.run(`INSERT INTO orders (id,name,phone,method,recipient,address,message,total,created,status,lines,reseller_id)
+        VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`, orderId, name, phone, method, recipient,
+        recipientPhone ? address + ' · ' + recipientPhone : address, message, total, new Date().toISOString(), statuses[0],
+        JSON.stringify(lines), reseller?.reseller_id ?? null);
       return orderId;
     });
   }
@@ -189,8 +232,8 @@ export function createApp({ db, username, password, hosted = false, vercelRoutin
   }
 
   function ownerShell(session, tab, contents) {
-    const tabs = { pesanan: 'Order', paket: 'Catalog', barang: 'Stok', laporan: 'Laporan' };
-    return layout('Panel penjual', `<section class="owner-window" aria-label="Panel penjual">
+    const tabs = { pesanan: 'Pesanan', paket: 'Katalog', barang: 'Stok', laporan: 'Laporan', reseller: 'Akun Reseller' };
+    return layout('Panel penjual', `<section class="owner-window${tab === 'pesanan' ? ' owner-window-orders' : ''}" aria-label="Panel penjual">
       <div class="owner-header"><div><strong>pesan hampers</strong><small>Panel penjual</small></div>
         <form action="/owner/logout" method="post"><input type="hidden" name="csrf" value="${session.csrf}"><button>Keluar</button></form></div>
       <nav class="owner-nav" aria-label="Menu penjual">${Object.entries(tabs).map(([key, label]) =>
@@ -198,13 +241,21 @@ export function createApp({ db, username, password, hosted = false, vercelRoutin
       <div class="owner-content">${contents}</div></section>`);
   }
 
-  async function ownerOrders(session, notice, history) {
+  const orderSources = {
+    semua: { label: 'Semua', clause: '', empty: '' },
+    umum: { label: 'Pembeli umum', clause: 'AND reseller_id IS NULL', empty: ' dari pembeli umum' },
+    reseller: { label: 'Reseller', clause: 'AND reseller_id IS NOT NULL', empty: ' dari reseller' }
+  };
+  const orderSource = value => Object.hasOwn(orderSources, value) ? value : 'semua';
+
+  async function ownerOrders(session, notice, history, source) {
     const csrf = `<input type="hidden" name="csrf" value="${session.csrf}">`;
     const activeStatuses = statuses.slice(0, -1);
-    const orders = await db.all(history
-      ? 'SELECT * FROM orders WHERE status NOT IN (?,?,?) ORDER BY created DESC'
-      : 'SELECT * FROM orders WHERE status IN (?,?,?) ORDER BY created DESC', ...activeStatuses);
-    const actionLabels = ['Tandai lunas', 'Tandai siap diserahkan', 'Selesaikan order'];
+    const orders = await db.all(`SELECT * FROM orders WHERE status ${history ? 'NOT IN' : 'IN'} (?,?,?)
+      ${orderSources[source].clause} ORDER BY created DESC`, ...activeStatuses);
+    const sourceFilter = source === 'semua' ? '' : '&amp;source=' + source;
+    const currentView = history ? '&amp;view=riwayat' : '';
+    const actionLabels = ['Tandai lunas', 'Tandai siap diserahkan', 'Selesaikan pesanan'];
     const orderCards = orders.map(order => {
       const stage = statuses.indexOf(order.status);
       const next = statuses[stage + 1];
@@ -212,25 +263,41 @@ export function createApp({ db, username, password, hosted = false, vercelRoutin
       return `<article class="panel owner-order">
         <div class="owner-order-top"><h3>${escape(order.name)}</h3>
           <span class="owner-badge${tone}">${escape(order.status)}</span></div>
-        <p class="meta">PH-${escape(order.id.toUpperCase())} · ${dateFormat.format(new Date(order.created))}</p>
+        <p class="owner-order-amount"><strong>${orderAmount(order)}</strong></p>
+        <p class="meta owner-order-meta">${order.reseller_id ? '<span class="owner-badge">Reseller</span>' : ''}
+          <span>PH-${escape(order.id.toUpperCase())} · ${dateFormat.format(new Date(order.created))}</span></p>
         <p>${escape(order.phone)} · ${methodLabel(order.method)}</p>
         ${order.recipient ? `<p>${escape(order.recipient)} · ${escape(order.address)}</p>` : ''}
         ${order.message ? `<p>Ucapan · ${escape(order.message)}</p>` : ''}
         <ul>${JSON.parse(order.lines).map(line => `<li>${line.qty} × ${escape(line.name)} · ${rupiah(line.price)} / paket</li>`).join('')}</ul>
-        <p><strong>${orderAmount(order)}</strong></p>
         ${history ? '' : `<form method="post" action="/owner/status" class="owner-actions">${csrf}
+          <input type="hidden" name="source" value="${source}">
           <input type="hidden" name="id" value="${escape(order.id)}">
           ${stage === 0 ? '<button name="status" value="Dibatalkan">Batalkan</button>' : ''}
           <button class="button" name="status" value="${next}">${actionLabels[stage]}</button>
         </form>`}</article>`;
     }).join('');
-    const empty = history ? 'Belum ada order selesai atau dibatalkan.' : 'Belum ada order yang perlu ditangani.';
-    return ownerShell(session, 'pesanan', `<div class="owner-heading"><h1>${history ? 'Riwayat order' : 'Order aktif'}</h1></div>
-      <nav class="owner-order-nav" aria-label="Tampilan order">
-        <a href="/owner?tab=pesanan" ${history ? '' : 'aria-current="page"'}>Order Aktif</a>
-        <a href="/owner?tab=pesanan&amp;view=riwayat" ${history ? 'aria-current="page"' : ''}>Riwayat</a>
-      </nav>${notice}
-      <div class="owner-list">${orderCards || `<p>${empty}</p>`}</div>`);
+    const empty = history ? 'Belum ada riwayat pesanan' : 'Belum ada pesanan aktif';
+    return ownerShell(session, 'pesanan', `<div class="owner-heading"><h1>Pesanan</h1></div>
+      <div class="owner-order-toolbar">
+        <nav class="owner-order-nav" aria-label="Tampilan pesanan">
+          <a href="/owner?tab=pesanan${sourceFilter}" ${history ? '' : 'aria-current="page"'}>Aktif</a>
+          <a href="/owner?tab=pesanan&amp;view=riwayat${sourceFilter}" ${history ? 'aria-current="page"' : ''}>Riwayat</a>
+        </nav>
+        <form class="owner-order-filter" method="get" action="/owner">
+          <input type="hidden" name="tab" value="pesanan">
+          ${history ? '<input type="hidden" name="view" value="riwayat">' : ''}
+          <label for="order-source">Sumber</label>
+          <select id="order-source" name="source">${Object.entries(orderSources).map(([key, item]) =>
+            `<option value="${key}" ${key === source ? 'selected' : ''}>${item.label}</option>`).join('')}</select>
+          <button id="order-source-submit" type="submit">Terapkan</button>
+        </form>
+      </div>${notice}
+      <div class="owner-list">${orderCards || `<section class="owner-orders-empty">
+        <h2>${empty}${orderSources[source].empty}</h2>
+        ${source === 'semua' ? `<p>${history ? 'Pesanan selesai atau dibatalkan akan tampil di sini.' : 'Pesanan yang perlu ditangani akan muncul di sini.'}</p>` :
+          `<a href="/owner?tab=pesanan${currentView}">Lihat semua pesanan</a>`}
+      </section>`}</div>`);
   }
 
   async function ownerReport(session, notice, fields) {
@@ -295,10 +362,11 @@ export function createApp({ db, username, password, hosted = false, vercelRoutin
   }
 
   async function ownerPage(session, query, error = '', fields) {
-    const tab = ['barang', 'paket', 'laporan'].includes(query.get('tab')) ? query.get('tab') : 'pesanan';
+    const tab = ['barang', 'paket', 'laporan', 'reseller'].includes(query.get('tab')) ? query.get('tab') : 'pesanan';
     const notice = error ? `<p class="error" role="alert">${escape(error)}</p>` :
       query.get('saved') === '1' ? '<p class="owner-notice" role="status">Perubahan tersimpan.</p>' : '';
-    if (tab === 'pesanan') return ownerOrders(session, notice, query.get('view') === 'riwayat');
+    if (tab === 'pesanan') return ownerOrders(session, notice, query.get('view') === 'riwayat', orderSource(query.get('source')));
+    if (tab === 'reseller') return ownerResellers(session, notice);
     if (tab === 'laporan') return ownerReport(session, notice, fields);
 
     const isItem = tab === 'barang';
@@ -325,6 +393,8 @@ export function createApp({ db, username, password, hosted = false, vercelRoutin
           <label>Harga jual per item (Rp)<input type="number" name="sell_price" min="0" max="100000000" required value="${value('sell_price')}"></label>
           <label>Stok tersedia<input type="number" name="stock" min="0" max="1000000" required value="${value('stock')}"></label>` : `
           <label>Harga jual paket (Rp)<input type="number" name="price" min="1" max="100000000" required value="${value('price')}"></label>
+          <label>Harga reseller (Rp) <small>Kosongkan jika paket belum ditawarkan ke reseller</small>
+            <input type="number" name="reseller_price" min="1" max="100000000" value="${value('reseller_price')}"></label>
           <label>Deskripsi<textarea name="description" maxlength="500" rows="3" required>${value('description')}</textarea></label>
           ${entry?.has_image ? `<img class="owner-photo" src="/foto-paket/${entry.id}" alt="Foto paket saat ini">
             <label class="component"><input type="checkbox" name="removeImage" value="1" ${fields?.get('removeImage') === '1' ? 'checked' : ''}> Hapus foto saat ini</label>` : ''}
@@ -366,6 +436,7 @@ export function createApp({ db, username, password, hosted = false, vercelRoutin
       </article>`;
       return `<article class="owner-record"><h3>${name}</h3>
         <div class="owner-record-meta"><strong>${rupiah(row.price)} / paket</strong>${badge}</div>
+        ${row.reseller_price === null ? '' : `<p>Harga reseller · ${rupiah(row.reseller_price)}</p>`}
         <p class="owner-description">${escape(row.description)}</p>
         <div class="owner-actions">${actions}</div>
       </article>`;
@@ -482,6 +553,7 @@ export function createApp({ db, username, password, hosted = false, vercelRoutin
     }
     const description = String(fields.get('description') || '').trim();
     const price = integer(fields, 'price', 1, 100000000);
+    const resellerPrice = fields.get('reseller_price') ? integer(fields, 'reseller_price', 1, price) : null;
     const components = [...new Set(fields.getAll('component').map(Number))];
     if (!description || description.length > 500 || !components.length) throw new InputError('Isi deskripsi dan pilih minimal satu komponen.');
     const image = await catalogImage(fields.get('image'));
@@ -493,8 +565,8 @@ export function createApp({ db, username, password, hosted = false, vercelRoutin
       const recipe = JSON.stringify(components);
       let packageId = key;
       if (key === null) {
-        packageId = (await db.run('INSERT INTO packages (name,description,price,components) VALUES (?,?,?,?)', name, description, price, recipe)).lastInsertRowid;
-      } else if (!(await db.run('UPDATE packages SET name = ?, description = ?, price = ?, components = ? WHERE id = ?', name, description, price, recipe, key)).changes) {
+        packageId = (await db.run('INSERT INTO packages (name,description,price,components,reseller_price) VALUES (?,?,?,?,?)', name, description, price, recipe, resellerPrice)).lastInsertRowid;
+      } else if (!(await db.run('UPDATE packages SET name = ?, description = ?, price = ?, components = ?, reseller_price = CASE WHEN ? THEN ? ELSE reseller_price END WHERE id = ?', name, description, price, recipe, Number(fields.has('reseller_price')), resellerPrice, key)).changes) {
         throw new InputError('Paket tidak ditemukan.');
       }
       if (image) await db.run('INSERT OR REPLACE INTO package_images (package_id,mime,bytes) VALUES (?,?,?)', packageId, image.mime, image.bytes);
@@ -521,6 +593,170 @@ export function createApp({ db, username, password, hosted = false, vercelRoutin
     });
   }
 
+  const resellerStatuses = {
+    draft: 'Lengkapi pengajuan',
+    pending: 'Menunggu persetujuan',
+    active: 'Aktif',
+    rejected: 'Pengajuan ditolak',
+    disabled: 'Akun dinonaktifkan'
+  };
+  const csrfField = session => `<input type="hidden" name="csrf" value="${session.csrf}">`;
+  const resellerLogout = session => `<form action="/reseller/logout" method="post">
+    ${csrfField(session)}<button class="owner-control">Keluar</button></form>`;
+
+  function resellerLogin(csrf) {
+    return layout('Masuk reseller', `<section class="panel login"><h1>Masuk reseller</h1>
+      ${firebase ? `<button id="google-sign-in" class="button" type="button" disabled
+        data-firebase="${escape(JSON.stringify(firebase.config))}" data-csrf="${csrf}">Masuk dengan Google</button>
+        <p role="alert" id="login-error"></p><noscript>Aktifkan JavaScript untuk masuk dengan Google.</noscript>
+        <script type="module" src="/reseller-login.js"></script>` :
+        '<p>Firebase Authentication belum dikonfigurasi.</p>'}
+      <p><a href="/">Kembali ke katalog</a></p></section>`);
+  }
+
+  function resellerApplication(session, error = '', fields) {
+    const application = `<form action="/reseller/daftar" method="post">${csrfField(session)}
+      <label>Username<input name="username" autocomplete="username" maxlength="100" required value="${escape(fields?.get('username') || '')}"></label>
+      <label>Nomor WhatsApp<input name="phone" type="tel" maxlength="25" required value="${escape(fields?.get('phone') || '')}"></label>
+      <button class="button">Ajukan akses</button></form>`;
+    return layout('Akun reseller', `<section class="panel login"><h1>${resellerStatuses[session.status]}</h1>
+      <p>${escape(session.email)}</p>
+      ${error ? `<p class="error" role="alert">${escape(error)}</p>` : ''}
+      ${session.status === 'draft' ? application : '<p>Hubungi penjual jika ada pertanyaan tentang akses reseller.</p>'}
+      ${resellerLogout(session)}</section>`);
+  }
+
+  async function ownerResellers(session, notice) {
+    const accounts = await db.all(`SELECT id, email, phone, status, business AS username FROM resellers WHERE status <> 'draft'
+      ORDER BY CASE WHEN status = 'pending' THEN 0 ELSE 1 END, business, id`);
+    const cards = accounts.map(account => {
+      const actions = account.status === 'pending' ? { active: 'Setujui', rejected: 'Tolak' } :
+        account.status === 'active' ? { disabled: 'Nonaktifkan' } : { active: 'Aktifkan' };
+      return `<article class="panel owner-order"><h3>${escape(account.username)}</h3>
+        <p>${escape(account.email)} · ${escape(account.phone)}</p>
+        <p class="meta">${resellerStatuses[account.status]}</p>
+        <form action="/owner/reseller/status" method="post" class="owner-actions">${csrfField(session)}
+          <input type="hidden" name="id" value="${account.id}">
+          <input type="hidden" name="previous" value="${account.status}">
+          ${Object.entries(actions).map(([status, label]) => `<button name="status" value="${status}">${label}</button>`).join('')}
+        </form></article>`;
+    }).join('');
+    return ownerShell(session, 'reseller', `<h1>Akun reseller</h1>${notice}
+      <div class="owner-list">${cards || '<p>Belum ada pengajuan reseller.</p>'}</div>`);
+  }
+
+  async function resellerOrders(session, selectedId) {
+    const orders = await db.all('SELECT * FROM orders WHERE reseller_id = ? ORDER BY created DESC', session.reseller_id);
+    const cards = orders.map(order => `<article class="panel owner-order" id="order-${order.id}">
+      <h2>PH-${order.id.toUpperCase()}</h2>
+      <p class="meta">${dateFormat.format(new Date(order.created))} · ${escape(order.status)}</p>
+      <ul>${JSON.parse(order.lines).map(line => `<li>${line.qty} × ${escape(line.name)} · ${rupiah(line.price)} / paket</li>`).join('')}</ul>
+      <p>${methodLabel(order.method)}${order.recipient ? ' · ' + escape(order.recipient) + ' · ' + escape(order.address) : ''}</p>
+      <strong>${orderAmount(order)}</strong>
+      ${order.status === statuses[0] ? `<p>${escape(paymentInstructions || 'Hubungi penjual untuk instruksi pembayaran.')}</p>` : ''}
+    </article>`).join('');
+    return layout('Riwayat pesanan reseller', `<section class="panel"><h1>Riwayat pesanan</h1>
+      <nav class="owner-actions"><a class="owner-control" href="/reseller">Kembali ke katalog reseller</a>
+      ${resellerLogout(session)}</nav></section>
+      ${orders.some(order => order.id === selectedId) ? '<p role="status">Pesanan tercatat.</p>' : ''}
+      <div class="owner-list">${cards || '<p>Belum ada pesanan.</p>'}</div>`);
+  }
+
+  function setResellerCookie(res, name, value, path, ttl) {
+    res.appendHeader('Set-Cookie', `${name}=${value}; Path=${path}; HttpOnly; SameSite=Lax; Max-Age=${ttl}${hosted || secureCookies ? '; Secure' : ''}`);
+  }
+
+  async function handleReseller(req, res, path, query) {
+    const cookies = req.headers.cookie || '';
+    const token = /(?:^|;\s*)reseller_session=([a-f0-9]{24})(?:;|$)/.exec(cookies)?.[1];
+    const session = token ? await db.get(`SELECT reseller_sessions.csrf, reseller_sessions.reseller_id,
+      resellers.email, resellers.business AS username, resellers.phone, resellers.status
+      FROM reseller_sessions JOIN resellers ON resellers.id = reseller_sessions.reseller_id
+      WHERE token = ? AND expires > ?`, token, Date.now()) : null;
+
+    if (req.method === 'GET') {
+      if (path === '/login') {
+        if (session) return redirect(res, '/reseller');
+        const csrf = id();
+        if (firebase) {
+          const authOrigin = 'https://' + firebase.config.authDomain;
+          res.setHeader('Content-Security-Policy', `default-src 'self'; script-src 'self' https://www.gstatic.com https://apis.google.com; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; frame-src ${authOrigin}; frame-ancestors 'none'; form-action 'self'`);
+          res.setHeader('Cross-Origin-Opener-Policy', 'same-origin-allow-popups');
+          setResellerCookie(res, 'reseller_login', csrf, '/login/firebase', 600);
+        }
+        return respond(res, 200, resellerLogin(csrf));
+      }
+      if (path === '/reseller') {
+        if (!session) return redirect(res, '/login');
+        if (session.status !== 'active') return respond(res, 200, resellerApplication(session));
+        if (query.get('view') === 'riwayat') return respond(res, 200, await resellerOrders(session, query.get('pesanan')));
+        return respond(res, 200, await storefront('', undefined, session));
+      }
+    }
+
+    if (req.method === 'POST' && path === '/login/firebase' && firebase) {
+      const fields = await form(req);
+      const csrf = /(?:^|;\s*)reseller_login=([a-f0-9]{24})(?:;|$)/.exec(cookies)?.[1];
+      if (!csrf || !same(fields.get('csrf') || '', csrf)) {
+        return respond(res, 403, 'Permintaan ditolak.', 'text/plain');
+      }
+      let identity;
+      try {
+        identity = await firebase.finish(fields.get('token') || '');
+      } catch {
+        return respond(res, 502, 'Firebase belum dapat memverifikasi akun.', 'text/plain');
+      }
+      if (!identity) return respond(res, 401, 'Token Firebase tidak valid.', 'text/plain');
+      const fresh = id();
+      const now = Date.now();
+      await db.transaction(async db => {
+        await db.run(`INSERT INTO resellers (id,google_sub,email) VALUES (?,?,?)
+          ON CONFLICT(google_sub) DO UPDATE SET email = excluded.email`, id(), identity.sub, identity.email);
+        const account = await db.get('SELECT id FROM resellers WHERE google_sub = ?', identity.sub);
+        await db.run('DELETE FROM reseller_sessions WHERE expires <= ? OR token = ?', now, token ?? '');
+        await db.run('INSERT INTO reseller_sessions (token,reseller_id,csrf,expires) VALUES (?,?,?,?)',
+          fresh, account.id, id(), now + sessionLifetime);
+      });
+      setResellerCookie(res, 'reseller_session', fresh, '/', sessionLifetime / 1000);
+
+      setResellerCookie(res, 'reseller_login', '', '/login/firebase', 0);
+      return respond(res, 204, '');
+    }
+
+    if (req.method === 'POST' && ['/reseller/logout', '/reseller/daftar', '/reseller/pesan'].includes(path)) {
+      if (!session) return redirect(res, '/login');
+      const fields = await form(req);
+      if (fields.get('csrf') !== session.csrf) return respond(res, 403, 'Permintaan ditolak.', 'text/plain');
+      if (path === '/reseller/logout') {
+        await db.run('DELETE FROM reseller_sessions WHERE token = ?', token);
+        setResellerCookie(res, 'reseller_session', '', '/', 0);
+        return redirect(res, '/login');
+      }
+      if (path === '/reseller/daftar') {
+        if (session.status !== 'draft') return redirect(res, '/reseller');
+        const username = (fields.get('username') || '').trim();
+        const phone = (fields.get('phone') || '').trim();
+        if (!username || username.length > 100 || !/^[+0-9() -]{7,25}$/.test(phone)) {
+          return respond(res, 422, resellerApplication(session, 'Isi username dan nomor WhatsApp yang valid.', fields));
+        }
+        await db.run("UPDATE resellers SET business = ?, phone = ?, status = 'pending' WHERE id = ? AND status = 'draft'",
+          username, phone, session.reseller_id);
+        return redirect(res, '/reseller');
+      }
+      if (session.status !== 'active') return respond(res, 403, resellerApplication(session));
+      try {
+        const orderId = await createOrder(fields, session);
+        return redirect(res, '/reseller?view=riwayat&pesanan=' + orderId + '#order-' + orderId);
+      } catch (error) {
+        if (!(error instanceof InputError)) throw error;
+        const active = await db.get("SELECT id FROM resellers WHERE id = ? AND status = 'active'", session.reseller_id);
+        if (!active) return redirect(res, '/reseller');
+        return respond(res, 422, await storefront(error.message, fields, session));
+      }
+    }
+    return respond(res, 404, 'Halaman tidak ditemukan.', 'text/plain');
+  }
+
   return async function handler(req, res) {
     res.setHeader('Cache-Control', 'no-store');
     res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -531,7 +767,11 @@ export function createApp({ db, username, password, hosted = false, vercelRoutin
       const routedPath = url.searchParams.get('__pesan_path');
       const path = vercelRouting && url.pathname === '/api/index' && routedPath?.startsWith('/') ? routedPath : url.pathname;
       const method = req.method;
+      if (path === '/login' || path.startsWith('/login/') || path === '/reseller' || path.startsWith('/reseller/')) {
+        return await handleReseller(req, res, path, url.searchParams);
+      }
       if (method === 'GET' && path === '/style.css' && stylesheet) return respond(res, 200, stylesheet, 'text/css');
+      if (method === 'GET' && path === '/reseller-login.js' && loginScript) return respond(res, 200, loginScript, 'text/javascript');
       if (method === 'GET' && path === '/checkout.js' && script) return respond(res, 200, script, 'text/javascript');
       const photo = /^\/foto-paket\/(\d+)$/.exec(path);
       if (method === 'GET' && photo) {
@@ -549,7 +789,7 @@ export function createApp({ db, username, password, hosted = false, vercelRoutin
         }
       }
       if (method === 'GET' && /^\/pesanan\/[a-f0-9]{24}$/.test(path)) {
-        const order = await db.get('SELECT id,total,status,lines,method FROM orders WHERE id = ?', path.slice(9));
+        const order = await db.get('SELECT id,total,status,lines,method FROM orders WHERE id = ? AND reseller_id IS NULL', path.slice(9));
         if (order) return respond(res, 200, layout('Ringkasan pesanan', `<section class="panel confirmation"><p class="meta">PH-${order.id.toUpperCase()}</p><h1>Pesanan tercatat</h1>
           <p>${escape(order.status)}</p><ul>${JSON.parse(order.lines).map(line => `<li>${line.qty} × ${escape(line.name)}</li>`).join('')}</ul>
           <p>${methodLabel(order.method)}</p><strong>${orderAmount(order)}</strong><p>Simpan halaman ini untuk memeriksa status pesanan.</p>
@@ -559,6 +799,7 @@ export function createApp({ db, username, password, hosted = false, vercelRoutin
         const now = Date.now();
         const token = /(?:^|;\s*)owner_session=([a-f0-9]{24})(?:;|$)/.exec(req.headers.cookie || '')?.[1];
         const session = token ? await db.get('SELECT csrf FROM owner_sessions WHERE token = ? AND expires > ?', token, now) : null;
+        if (method === 'GET' && path === '/owner/login') return redirect(res, '/owner');
         if (method === 'POST' && path === '/owner/login') {
           const fields = await form(req);
           const remote = (clientAddressHeader ? req.headers[clientAddressHeader]?.split(',')[0]?.trim() : req.socket.remoteAddress) || 'unknown';
@@ -593,7 +834,7 @@ export function createApp({ db, username, password, hosted = false, vercelRoutin
             cookie(res, '', 0);
             return redirect(res, '/owner');
           }
-          const tab = path === '/owner/expense' ? 'laporan' : path === '/owner/status' ? 'pesanan' : path.startsWith('/owner/package') ? 'paket' : 'barang';
+          const tab = path === '/owner/reseller/status' ? 'reseller' : path === '/owner/expense' ? 'laporan' : path === '/owner/status' ? 'pesanan' : path.startsWith('/owner/package') ? 'paket' : 'barang';
           try {
             if (path === '/owner/expense') {
               const expenseId = fields.get('expenseId') || '';
@@ -602,6 +843,16 @@ export function createApp({ db, username, password, hosted = false, vercelRoutin
               const amount = integer(fields, 'amount', 1, 1000000000);
               await db.run('INSERT OR IGNORE INTO operating_expenses (id,name,amount,created) VALUES (?,?,?,?)',
                 expenseId, name, amount, new Date().toISOString());
+            } else if (path === '/owner/reseller/status') {
+              const previous = fields.get('previous');
+              const status = fields.get('status');
+              const transitions = { pending: ['active', 'rejected'], active: ['disabled'], rejected: ['active'], disabled: ['active'] };
+              if (!Object.hasOwn(transitions, previous) || !transitions[previous].includes(status)) {
+                throw new InputError('Perubahan status reseller tidak valid.');
+              }
+              const result = await db.run('UPDATE resellers SET status = ? WHERE id = ? AND status = ?',
+                status, fields.get('id'), previous);
+              if (!result.changes) throw new InputError('Status reseller sudah berubah. Muat ulang panel.');
             } else if (path === '/owner/status') await updateStatus(fields);
             else if (path === '/owner/item' || path === '/owner/package') await saveCatalogEntry(tab === 'barang', fields);
             else if (path === '/owner/item/archive' || path === '/owner/package/archive') await archiveCatalogEntry(tab === 'barang', fields);
@@ -609,6 +860,7 @@ export function createApp({ db, username, password, hosted = false, vercelRoutin
           } catch (error) {
             if (!(error instanceof InputError)) throw error;
             const query = new URLSearchParams({tab});
+            if (tab === 'pesanan') query.set('source', orderSource(fields.get('source')));
             if (path === '/owner/item' || path === '/owner/package') query.set('action', fields.has('id') ? 'edit' : 'add');
             if (path.endsWith('/archive') && fields.get('active') === '0') query.set('action', 'archive');
             if (fields.has('id')) query.set('id', fields.get('id'));
@@ -616,7 +868,9 @@ export function createApp({ db, username, password, hosted = false, vercelRoutin
             return respond(res, 422, await ownerPage(session, query, error.message, draft));
           }
           const view = path === '/owner/status' && isArchivedOrder(fields.get('status')) ? '&view=riwayat' : '';
-          return redirect(res, '/owner?tab=' + tab + view + '&saved=1');
+          const source = tab === 'pesanan' ? orderSource(fields.get('source')) : 'semua';
+          const filter = source === 'semua' ? '' : '&source=' + source;
+          return redirect(res, '/owner?tab=' + tab + view + filter + '&saved=1');
         }
       }
       respond(res, 404, 'Halaman tidak ditemukan.', 'text/plain');

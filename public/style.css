@@ -135,8 +135,27 @@ html:has(.catalog-preview[open]){overflow:hidden}
 .owner-icon-edit::after{content:'';position:absolute;left:1px;bottom:2px;border:3px solid transparent;border-bottom-color:currentColor;transform:rotate(-42deg)}
 .owner-icon-archive::before{content:'';position:absolute;inset:5px 2px 1px;border:1.5px solid currentColor;border-radius:2px}
 .owner-icon-archive::after{content:'';position:absolute;inset:1px 0 auto;height:5px;border:1.5px solid currentColor;border-radius:2px;background:#fffdf8;box-shadow:0 5px 0 -3px currentColor}
-.owner-order-nav{display:flex;gap:.3rem;margin-bottom:.9rem;padding:.25rem;border:1px solid var(--line);border-radius:.7rem}
-.owner-order-nav a{display:grid;place-items:center;flex:1;min-height:44px;padding:.25rem .5rem;border-radius:.5rem;text-align:center;text-decoration:none;font-weight:650}
+.owner-window-orders{max-width:52rem}
+.owner-window-orders .owner-content{min-height:0}
+.owner-order-toolbar{display:flex;align-items:center;justify-content:space-between;gap:.75rem;flex-wrap:wrap;margin-bottom:1rem}
+.owner-order-nav{display:flex;gap:.2rem;padding:.2rem;border:1px solid var(--line);border-radius:.7rem}
+.owner-order-filter{display:flex;align-items:center;flex-wrap:wrap;gap:.5rem;font-size:.9rem}
+.owner-order-filter label{margin:0;font-weight:650}
+.owner-order-filter select{width:auto;min-width:8.5rem;margin:0}
+.owner-order-filter button{margin:0}
+.owner-order-filter button[hidden]{display:none}
+.owner-orders-empty{padding:clamp(1.2rem,5vw,2rem);border:1px solid #dce2d7;border-radius:.75rem;background:#fffef9}
+.owner-orders-empty h2{font-size:1.2rem;margin:0}
+.owner-orders-empty p,.owner-orders-empty a{margin:.35rem 0 0;color:#536359}
+.owner-orders-empty a{display:inline-block;font-weight:650;color:var(--green)}
+.owner-order-amount{margin:.35rem 0}
+.owner-order-meta{display:flex;flex-wrap:wrap;align-items:center;gap:.45rem}
+@media(max-width:440px){
+  .owner-window-orders .owner-nav{gap:.15rem;padding-inline:.3rem}
+  .owner-window-orders .owner-nav a{min-width:0;padding-inline:.15rem;font-size:.8rem;line-height:1.15}
+  .owner-order-toolbar{align-items:flex-start;flex-direction:column}
+}
+.owner-order-nav a{display:grid;place-items:center;min-width:4.25rem;min-height:44px;padding:.25rem .65rem;border-radius:.5rem;text-align:center;text-decoration:none;font-weight:650}
 .owner-order-nav [aria-current]{background:#e8eee1;color:#234a36}
 .owner-order-top{display:flex;justify-content:space-between;align-items:center;gap:.4rem;flex-wrap:wrap}
 .owner-order{overflow-wrap:anywhere}

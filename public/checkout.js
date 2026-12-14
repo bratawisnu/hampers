@@ -9,6 +9,7 @@ if (form) {
     delivery.hidden = !shipping;
     form.elements.recipient.required = shipping;
     form.elements.address.required = shipping;
+    if (form.elements.recipientPhone) form.elements.recipientPhone.required = shipping;
     const selected = quantities.filter(input => input.valueAsNumber > 0);
     const subtotal = selected.reduce((sum, input) => sum + input.valueAsNumber * Number(input.dataset.price), 0);
     const feePending = method === 'delivery';
@@ -88,4 +89,10 @@ if (form && preview) {
     if (event.target === media) preview.close();
   });
   preview.addEventListener('close', () => media.replaceChildren());
+}
+
+const orderSourceSelect = document.getElementById('order-source');
+if (orderSourceSelect) {
+  document.getElementById('order-source-submit').hidden = true;
+  orderSourceSelect.addEventListener('change', () => orderSourceSelect.form.requestSubmit());
 }
