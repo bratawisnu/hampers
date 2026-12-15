@@ -101,7 +101,7 @@ export function createApp({ db, username, password, hosted = false, vercelRoutin
     return `<!doctype html><html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
     <title>${title} | Pesan Hampers</title><link rel="stylesheet" href="/style.css"><script src="/checkout.js" defer></script>
     <body>
-    <main class="shell">${contents}</main><footer class="shell">Pesan Hampers</footer></body></html>`;
+    <main class="shell">${contents}</main><footer class="shell">Powered by Digitech x SeraGold</footer></body></html>`;
   }
 
   async function storefront(message = '', values = new URLSearchParams(), reseller = null) {
@@ -229,12 +229,23 @@ export function createApp({ db, username, password, hosted = false, vercelRoutin
   }
 
   function ownerShell(session, tab, contents) {
-    const tabs = { pesanan: 'Pesanan', paket: 'Katalog', barang: 'Stok', laporan: 'Laporan', reseller: 'Akun Reseller' };
-    return layout('Panel penjual', `<section class="owner-window${tab === 'pesanan' ? ' owner-window-orders' : ''}" aria-label="Panel penjual">
-      <div class="owner-header"><div><strong>pesan hampers</strong><small>Panel penjual</small></div>
-        <form action="/owner/logout" method="post"><input type="hidden" name="csrf" value="${session.csrf}"><button>Keluar</button></form></div>
-      <nav class="owner-nav" aria-label="Menu penjual">${Object.entries(tabs).map(([key, label]) =>
-        `<a href="/owner?tab=${key}" ${tab === key ? 'aria-current="page"' : ''}>${label}</a>`).join('')}</nav>
+    const tabs = { pesanan: 'Pesan', paket: 'Katalog', barang: 'Stok', laporan: 'Laporan', reseller: 'Reseller' };
+    return layout('Panel penjual', `<section class="owner-window" aria-label="Panel penjual">
+      <aside class="owner-sidebar">
+        <div class="owner-header">
+          <button type="button" id="owner-toggle" aria-expanded="false" aria-controls="owner-menu" aria-label="Menu penjual" hidden>
+            <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 5h18M3 12h18M3 19h18"/></svg>
+          </button>
+          <div><strong>PESAN HAMPERS</strong><small>Panel penjual</small></div>
+        </div>
+        <nav class="owner-nav" id="owner-menu" aria-label="Menu penjual">
+          ${Object.entries(tabs).map(([key, label]) =>
+            `<a href="/owner?tab=${key}" ${tab === key ? 'aria-current="page"' : ''}>${label}</a>`).join('')}
+          <form action="/owner/logout" method="post">
+            <input type="hidden" name="csrf" value="${session.csrf}"><button>Logout</button>
+          </form>
+        </nav>
+      </aside>
       <div class="owner-content">${contents}</div></section>`);
   }
 
@@ -258,21 +269,24 @@ export function createApp({ db, username, password, hosted = false, vercelRoutin
       const next = statuses[stage + 1];
       const tone = stage === 0 ? ' owner-order-pending' : order.status === 'Dibatalkan' ? ' owner-order-cancelled' : '';
       return `<article class="panel owner-order">
-        <div class="owner-order-top"><h3>${escape(order.name)}</h3>
+        <div class="owner-order-top"><div class="owner-order-name">
+          <h3>${escape(order.name)}</h3>
+          ${order.reseller_id ? '<span class="owner-badge">Reseller</span>' : ''}
+        </div>
           <span class="owner-badge${tone}">${escape(order.status)}</span></div>
-        <p class="owner-order-amount"><strong>${orderAmount(order)}</strong></p>
-        <p class="meta owner-order-meta">${order.reseller_id ? '<span class="owner-badge">Reseller</span>' : ''}
-          <span>PH-${escape(order.id.toUpperCase())} · ${dateFormat.format(new Date(order.created))}</span></p>
+        <p class="meta">PH-${escape(order.id.toUpperCase())} · ${dateFormat.format(new Date(order.created))}</p>
         <p>${escape(order.phone)} · ${methodLabel(order.method)}</p>
         ${order.recipient ? `<p>${escape(order.recipient)} · ${escape(order.address)}</p>` : ''}
         ${order.message ? `<p>Ucapan · ${escape(order.message)}</p>` : ''}
         <ul>${JSON.parse(order.lines).map(line => `<li>${line.qty} × ${escape(line.name)} · ${rupiah(line.price)} / paket</li>`).join('')}</ul>
+        <footer class="owner-order-footer">
+        <p>${order.method === 'delivery' ? orderAmount(order) : `Total <strong>${rupiah(order.total)}</strong>`}</p>
         ${history ? '' : `<form method="post" action="/owner/status" class="owner-actions">${csrf}
           <input type="hidden" name="source" value="${source}">
           <input type="hidden" name="id" value="${escape(order.id)}">
           ${stage === 0 ? '<button name="status" value="Dibatalkan">Batalkan</button>' : ''}
           <button class="button" name="status" value="${next}">${actionLabels[stage]}</button>
-        </form>`}</article>`;
+        </form>`}</footer></article>`;
     }).join('');
     const empty = history ? 'Belum ada riwayat pesanan' : 'Belum ada pesanan aktif';
     return ownerShell(session, 'pesanan', `<div class="owner-heading"><h1>Pesanan</h1></div>

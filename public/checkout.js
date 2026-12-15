@@ -109,3 +109,23 @@ if (resellerAccount) {
     if (restoreFocus) resellerAccount.querySelector('summary').focus();
   });
 }
+
+const ownerToggle = document.getElementById('owner-toggle');
+if (ownerToggle) {
+  const sidebar = ownerToggle.closest('.owner-sidebar');
+  const isOpen = () => ownerToggle.getAttribute('aria-expanded') === 'true';
+  const setOpen = open => ownerToggle.setAttribute('aria-expanded', String(open));
+  ownerToggle.hidden = false;
+  ownerToggle.addEventListener('click', () => setOpen(!isOpen()));
+  for (const event of ['click', 'focusin']) {
+    document.addEventListener(event, e => {
+      if (isOpen() && !sidebar.contains(e.target)) setOpen(false);
+    });
+  }
+  sidebar.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && isOpen()) {
+      setOpen(false);
+      ownerToggle.focus();
+    }
+  });
+}
