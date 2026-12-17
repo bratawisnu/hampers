@@ -19,6 +19,9 @@ if (form) {
     document.getElementById('shipping').textContent = feePending ? 'Dikonfirmasi penjual' : 'Gratis';
     document.getElementById('total').textContent = rupiah(subtotal);
     document.getElementById('total-label').textContent = feePending ? 'Subtotal sebelum ongkir' : 'Total';
+    const dp = Math.ceil(subtotal / 2);
+    document.getElementById('dp').textContent = rupiah(dp);
+    document.getElementById('remaining').textContent = rupiah(subtotal - dp);
   }
   form.addEventListener('input', render);
   render();

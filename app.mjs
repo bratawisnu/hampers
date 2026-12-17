@@ -62,6 +62,9 @@ export async function initializeDatabase(db) {
       await db.exec("ALTER TABLE packages ADD COLUMN components TEXT NOT NULL DEFAULT '[]'");
       await db.exec("UPDATE packages SET components = '[1,2,3]' WHERE id = 1; UPDATE packages SET components = '[3,4,5]' WHERE id = 2");
     }
+    if (!(await db.all('PRAGMA table_info(orders)')).some(column => column.name === 'dp')) {
+      await db.exec('ALTER TABLE orders ADD COLUMN dp INTEGER NOT NULL DEFAULT 0');
+    }
   });
 }
 
@@ -146,7 +149,8 @@ export function createApp({ db, username, password, hosted = false, vercelRoutin
       </fieldset></div>
       <aside class="summary"><h3>Ringkasan pesanan</h3><p id="cart-items">Pilih jumlah paket di katalog.</p>
         <dl><div><dt>Subtotal</dt><dd id="subtotal">Rp0</dd></div><div><dt>Ongkir</dt><dd id="shipping">Rp0</dd></div>
-        <div><dt id="total-label">Total</dt><dd id="total" aria-live="polite">Rp0</dd></div></dl>
+        <div><dt id="total-label">Total</dt><dd id="total" aria-live="polite">Rp0</dd></div>
+        <div><dt>DP 50%</dt><dd id="dp" aria-live="polite">Rp0</dd></div><div><dt>Sisa pembayaran</dt><dd id="remaining" aria-live="polite">Rp0</dd></div></dl>
         <input type="hidden" name="orderId" value="${id()}"><button class="button" type="submit">Buat pesanan</button>
       </aside></div></section></form>
       <dialog class="catalog-preview" id="catalog-preview" aria-labelledby="catalog-preview-title">
@@ -213,9 +217,10 @@ export function createApp({ db, username, password, hosted = false, vercelRoutin
         if (!(await db.run('UPDATE items SET stock = stock - ? WHERE id = ? AND stock >= ? AND active = 1', quantity, key, quantity)).changes) throw new InputError('Stok komponen tidak cukup. Kurangi jumlah paket dan coba lagi.');
       }
       const total = lines.reduce((sum, line) => sum + line.price * line.qty, 0);
-      await db.run(`INSERT INTO orders (id,name,phone,method,recipient,address,message,total,created,status,lines,reseller_id)
-        VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`, orderId, name, phone, method, recipient,
-        recipientPhone ? address + ' · ' + recipientPhone : address, message, total, new Date().toISOString(), statuses[0],
+      const dp = Math.ceil(total / 2);
+      await db.run(`INSERT INTO orders (id,name,phone,method,recipient,address,message,total,dp,created,status,lines,reseller_id)
+        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`, orderId, name, phone, method, recipient,
+        recipientPhone ? address + ' · ' + recipientPhone : address, message, total, dp, new Date().toISOString(), statuses[0],
         JSON.stringify(lines), reseller?.reseller_id ?? null);
       return orderId;
     });
@@ -283,6 +288,7 @@ export function createApp({ db, username, password, hosted = false, vercelRoutin
         <ul>${JSON.parse(order.lines).map(line => `<li>${line.qty} × ${escape(line.name)} · ${rupiah(line.price)} / paket</li>`).join('')}</ul>
         <footer class="owner-order-footer">
         <p>${order.method === 'delivery' ? orderAmount(order) : `Total <strong>${rupiah(order.total)}</strong>`}</p>
+        <p class="owner-order-payment">DP 50% <strong>${rupiah(order.dp ?? Math.ceil(order.total / 2))}</strong> · Sisa <strong>${rupiah(order.total - (order.dp ?? Math.ceil(order.total / 2)))}</strong></p>
         ${history ? '' : `<form method="post" action="/owner/status" class="owner-actions">${csrf}
           <input type="hidden" name="source" value="${source}">
           <input type="hidden" name="id" value="${escape(order.id)}">
@@ -694,6 +700,7 @@ export function createApp({ db, username, password, hosted = false, vercelRoutin
       <ul>${JSON.parse(order.lines).map(line => `<li>${line.qty} × ${escape(line.name)} · ${rupiah(line.price)} / paket</li>`).join('')}</ul>
       <p>${methodLabel(order.method)}${order.recipient ? ' · ' + escape(order.recipient) + ' · ' + escape(order.address) : ''}</p>
       <strong>${orderAmount(order)}</strong>
+      <p>DP 50% ${rupiah(order.dp ?? Math.ceil(order.total / 2))} · Sisa ${rupiah(order.total - (order.dp ?? Math.ceil(order.total / 2)))}</p>
       ${order.status === statuses[0] ? `<p>${escape(paymentInstructions || 'Hubungi penjual untuk instruksi pembayaran.')}</p>` : ''}
     </article>`).join('');
     return layout('Riwayat pesanan reseller', `${resellerHeader(session, 'Riwayat pesanan', true)}
