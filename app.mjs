@@ -118,7 +118,9 @@ export function createApp({ db, username, password, hosted = false, vercelRoutin
         </button>
         <button class="catalog-preview-icon catalog-download-icon catalog-card-download" type="button" aria-label="Unduh foto ${escape(product.name)}" title="Unduh foto"></button></div>
         <div class="product-info"><p class="meta">${price === null ? 'Belum tersedia untuk reseller' : stock ? stock + ' paket tersedia' : 'Stok habis'}</p>
-        <h3>${escape(product.name)}</h3><p>${escape(product.description)}</p>${price === null ? '' : `<strong>${rupiah(price)}</strong>`}
+        <h3>${escape(product.name)}</h3><p>${escape(product.description)}</p>${price === null ? '' : reseller && product.reseller_price !== null
+          ? `<span class="price-stack"><del>${rupiah(product.price)}</del><strong>${rupiah(price)}</strong></span>`
+          : `<strong>${rupiah(price)}</strong>`}
         <label class="quantity">Jumlah paket <input type="number" name="qty${product.id}" min="0" max="${stock}" value="${quantity}" data-price="${price ?? 0}" data-name="${escape(product.name)}" ${stock ? '' : 'disabled'}></label></div>
       </article>`;
     }).join('');
@@ -140,7 +142,7 @@ export function createApp({ db, username, password, hosted = false, vercelRoutin
         <label>Metode<select name="method">${orderMethods.map(([key, method]) =>
         `<option value="${key}"${values.get('method') === key ? ' selected' : ''}>${method.label} - ${method.fee}</option>`).join('')}</select></label>
         <div id="delivery">${field('recipient','Nama penerima')}${reseller ? field('recipientPhone','Nomor telepon penerima','type="tel"') : ''}<label>${reseller ? 'Alamat penerima' : 'Alamat dan kontak penerima'}<textarea name="address" maxlength="500" rows="2">${escape(values.get('address') || '')}</textarea></label></div>
-        <label>Ucapan untuk penerima <small>Opsional</small><textarea name="message" maxlength="300" rows="2">${escape(values.get('message') || '')}</textarea></label>
+        ${reseller ? '' : `<label>Ucapan untuk penerima <small>Opsional</small><textarea name="message" maxlength="300" rows="2">${escape(values.get('message') || '')}</textarea></label>`}
       </fieldset></div>
       <aside class="summary"><h3>Ringkasan pesanan</h3><p id="cart-items">Pilih jumlah paket di katalog.</p>
         <dl><div><dt>Subtotal</dt><dd id="subtotal">Rp0</dd></div><div><dt>Ongkir</dt><dd id="shipping">Rp0</dd></div>

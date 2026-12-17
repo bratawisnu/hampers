@@ -23,6 +23,9 @@ button:hover,.button:hover{filter:brightness(.92)}
 .product,.panel,.summary{border:1px solid var(--line);border-radius:1rem;background:#fffdf8}
 .product{overflow:hidden}
 .product-info,.panel,.summary{padding:clamp(.9rem,3vw,1.4rem)}
+.price-stack{display:flex;flex-direction:column;align-items:flex-start;gap:.1rem}
+.price-stack del{color:var(--soft);font-size:.85em;font-weight:400}
+.price-stack strong{color:var(--green)}
 .product p,.panel p{margin-block:.5rem}
 .meta,small{color:var(--soft);font-size:.85rem;overflow-wrap:anywhere}
 .art{min-height:clamp(7rem,23vw,13rem);background:#f0dfc2;display:grid;place-items:center}
