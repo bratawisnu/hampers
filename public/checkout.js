@@ -1,9 +1,10 @@
 const form = document.getElementById('checkout');
 const autoApprove = document.querySelector('[data-auto-approve]');
-for (const form of document.querySelectorAll('[data-confirm-delete]')) {
-  form.addEventListener('submit', event => {
-    if (!window.confirm('Hapus akun reseller ini?')) event.preventDefault();
-  });
+for (const trigger of document.querySelectorAll('[data-delete-dialog]')) {
+  const dialog = document.getElementById(trigger.dataset.deleteDialog);
+  if (!dialog) continue;
+  trigger.addEventListener('click', () => dialog.showModal());
+  dialog.querySelector('[data-dialog-cancel]')?.addEventListener('click', () => dialog.close());
 }
 if (autoApprove) {
   const csrf = document.querySelector('form[action="/reseller/cek-status"] input[name="csrf"]')?.value ||

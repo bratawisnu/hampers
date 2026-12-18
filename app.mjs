@@ -695,11 +695,19 @@ export function createApp({ db, username, password, hosted = false, vercelRoutin
           <input type="hidden" name="previous" value="${account.status}">
           ${Object.entries(actions).map(([status, label]) => `<button name="status" value="${status}">${label}</button>`).join('')}
         </form>
-        <form action="/owner/reseller/delete" method="post" class="owner-actions" data-confirm-delete>${csrfField(session)}
-          <input type="hidden" name="id" value="${account.id}">
-          <label>Password owner<input type="password" name="ownerPassword" required autocomplete="current-password"></label>
-          <button name="delete" value="1">Hapus user</button>
-        </form></article>`;
+        <div class="owner-actions owner-reseller-actions">
+          <button class="icon-button danger" type="button" aria-label="Hapus ${escape(account.username)}" title="Hapus user" data-delete-dialog="delete-${account.id}">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>
+          </button>
+        </div>
+        <dialog class="delete-dialog" id="delete-${account.id}">
+          <form action="/owner/reseller/delete" method="post">${csrfField(session)}
+            <input type="hidden" name="id" value="${account.id}">
+            <h3>Hapus user reseller?</h3><p>${escape(account.email)}</p>
+            <label>Password owner<input type="password" name="ownerPassword" required autocomplete="current-password"></label>
+            <div class="dialog-actions"><button type="button" data-dialog-cancel>Cancel</button><button class="danger-action" name="delete" value="1">Delete</button></div>
+          </form>
+        </dialog></article>`;
     }).join('');
     return ownerShell(session, 'reseller', `<h1>Akun reseller</h1>${notice}
       <div class="owner-list">${cards || '<p>Belum ada pengajuan reseller.</p>'}</div>`);

@@ -180,6 +180,15 @@ html:has(.catalog-preview[open]){overflow:hidden}
 .owner-order-footer p{margin:0}
 .owner-order .owner-actions{margin:0 0 0 auto;gap:.36rem}
 .owner-order button{min-height:35.2px;padding:.48rem .72rem;border-radius:.48rem}
+.owner-reseller-actions{justify-content:flex-end}
+.icon-button{display:inline-grid!important;place-items:center;width:40px;min-height:40px!important;padding:.5rem!important;border:1px solid var(--line);border-radius:.55rem;background:#fffdf8;color:var(--green)}
+.icon-button svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.icon-button.danger,.danger-action{color:#9a3e32}
+.delete-dialog{width:min(26rem,calc(100% - 2rem));border:1px solid var(--line);border-radius:1rem;padding:0;background:#fffdf8;color:#26231c;box-shadow:0 18px 50px #26231c30}
+.delete-dialog::backdrop{background:#18221966}
+.delete-dialog form{display:grid;gap:.8rem;padding:1.25rem}
+.delete-dialog h3,.delete-dialog p{margin:0}
+.dialog-actions{display:flex;justify-content:flex-end;gap:.5rem;margin-top:.25rem}
 .owner-order-pending{background:#f9ece1;color:#873e1c}
 .owner-order-cancelled{background:#eeeae4;color:#514d47}
 
