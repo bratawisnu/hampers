@@ -662,13 +662,14 @@ export function createApp({ db, username, password, hosted = false, vercelRoutin
   }
 
   function resellerApplication(session, error = '', fields) {
-    const application = `<form action="/reseller/daftar" method="post">${csrfField(session)}
+    const application = `<form id="reseller-application" action="/reseller/daftar" method="post">${csrfField(session)}
       <label>Username<input name="username" autocomplete="username" maxlength="100" required value="${escape(fields?.get('username') || '')}"></label>
-      <label>Nomor WhatsApp<input name="phone" type="tel" maxlength="25" required value="${escape(fields?.get('phone') || '')}"></label>
-      <button class="button">Ajukan akses</button></form>`;
+      <label>Nomor WhatsApp<input name="phone" type="tel" maxlength="25" required value="${escape(fields?.get('phone') || '')}"></label></form>`;
     const statusMessage = session.status === 'pending' ? '<span data-auto-approve aria-hidden="true"></span>' : '';
     const checkStatus = session.status !== 'draft' ? `<form action="/reseller/cek-status" method="post">${csrfField(session)}<button class="button" type="submit">Cek status persetujuan</button></form>` : '';
-    const accountActions = session.status !== 'draft' ? `<div class="reseller-account-actions">${checkStatus}${resellerLogout(session)}</div>` : resellerLogout(session);
+    const accountActions = session.status !== 'draft'
+      ? `<div class="reseller-account-actions">${checkStatus}${resellerLogout(session)}</div>`
+      : `<div class="reseller-account-actions"><button class="button" type="submit" form="reseller-application">Ajukan akses</button>${resellerLogout(session)}</div>`;
     return layout('Akun reseller', `<section class="panel login"><h1>${resellerStatuses[session.status]}</h1>
       <p>${escape(session.email)}</p>
       ${error ? `<p class="error" role="alert">${escape(error)}</p>` : ''}
