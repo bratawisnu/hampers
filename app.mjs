@@ -667,7 +667,7 @@ export function createApp({ db, username, password, hosted = false, vercelRoutin
       <label>Nomor WhatsApp<input name="phone" type="tel" maxlength="25" required value="${escape(fields?.get('phone') || '')}"></label>
       <button class="button">Ajukan akses</button></form>`;
     const statusMessage = session.status === 'pending'
-      ? '<p role="status">Pengajuan Anda sedang menunggu persetujuan penjual.</p>'
+      ? '<p role="status" data-auto-approve>Pengajuan diterima. Persetujuan otomatis dalam 5 detik…</p>'
       : session.status === 'active'
         ? '<p role="status">Pengajuan disetujui. Mengarahkan ke beranda reseller.</p>'
         : '';
@@ -777,7 +777,7 @@ export function createApp({ db, username, password, hosted = false, vercelRoutin
       return respond(res, 204, '');
     }
 
-    if (req.method === 'POST' && ['/reseller/logout', '/reseller/daftar', '/reseller/cek-status', '/reseller/pesan'].includes(path)) {
+    if (req.method === 'POST' && ['/reseller/logout', '/reseller/daftar', '/reseller/cek-status', '/reseller/auto-approve', '/reseller/pesan'].includes(path)) {
       if (!session) return redirect(res, '/login');
       const fields = await form(req);
       if (fields.get('csrf') !== session.csrf) return respond(res, 403, 'Permintaan ditolak.', 'text/plain');
@@ -790,6 +790,10 @@ export function createApp({ db, username, password, hosted = false, vercelRoutin
         const current = await db.get('SELECT status FROM resellers WHERE id = ?', session.reseller_id);
         if (current?.status === 'active') return redirect(res, '/reseller');
         return respond(res, 200, resellerApplication({...session, status: current?.status || session.status}));
+      }
+      if (path === '/reseller/auto-approve') {
+        await db.run("UPDATE resellers SET status = 'active' WHERE id = ? AND status = 'pending'", session.reseller_id);
+        return respond(res, 204, '');
       }
       if (path === '/reseller/daftar') {
         if (session.status !== 'draft') return redirect(res, '/reseller');

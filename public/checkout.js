@@ -1,4 +1,17 @@
 const form = document.getElementById('checkout');
+const autoApprove = document.querySelector('[data-auto-approve]');
+if (autoApprove) {
+  const csrf = document.querySelector('form[action="/reseller/cek-status"] input[name="csrf"]')?.value ||
+    document.querySelector('form[action="/reseller/logout"] input[name="csrf"]')?.value;
+  if (csrf) setTimeout(async () => {
+    const response = await fetch('/reseller/auto-approve', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+      body: new URLSearchParams({csrf})
+    });
+    if (response.ok) window.location.assign('/reseller');
+  }, 5000);
+}
 if (form) {
   const delivery = document.getElementById('delivery');
   const quantities = [...form.querySelectorAll('[data-price]')];
