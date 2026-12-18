@@ -23,8 +23,12 @@ try {
     window.location.assign('/reseller');
   }
 
-  const redirectResult = await getRedirectResult(auth);
-  if (redirectResult?.user) await finishLogin(redirectResult.user);
+  try {
+    const redirectResult = await getRedirectResult(auth);
+    if (redirectResult?.user) await finishLogin(redirectResult.user);
+  } catch (error) {
+    message.textContent = 'Login Google gagal saat kembali dari Google. Silakan coba lagi.';
+  }
 
   button.addEventListener('click', async () => {
     button.disabled = true;
@@ -44,7 +48,7 @@ try {
         'auth/network-request-failed': 'Browser tidak dapat menghubungi Firebase. Periksa koneksi lalu coba lagi.'
       };
       const code = /^[a-z0-9/-]+$/.test(error.code || '') ? error.code : '';
-      if (code === 'auth/popup-blocked') {
+      if (code === 'auth/popup-blocked' || code === 'auth/popup-closed-by-user') {
         message.textContent = 'Popup diblokir. Mengalihkan ke halaman login Google…';
         await signInWithRedirect(auth, provider);
       } else {
