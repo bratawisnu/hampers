@@ -666,19 +666,16 @@ export function createApp({ db, username, password, hosted = false, vercelRoutin
       <label>Username<input name="username" autocomplete="username" maxlength="100" required value="${escape(fields?.get('username') || '')}"></label>
       <label>Nomor WhatsApp<input name="phone" type="tel" maxlength="25" required value="${escape(fields?.get('phone') || '')}"></label>
       <button class="button">Ajukan akses</button></form>`;
-    const statusMessage = session.status === 'pending'
-      ? '<p role="status" data-auto-approve>Pengajuan diterima. Persetujuan otomatis dalam 5 detik…</p>'
-      : session.status === 'active'
-        ? '<p role="status">Pengajuan disetujui. Mengarahkan ke beranda reseller.</p>'
-        : '';
+    const statusMessage = session.status === 'pending' ? '<span data-auto-approve aria-hidden="true"></span>' : '';
     const checkStatus = session.status !== 'draft' ? `<form action="/reseller/cek-status" method="post">${csrfField(session)}<button class="button" type="submit">Cek status persetujuan</button></form>` : '';
+    const accountActions = session.status !== 'draft' ? `<div class="reseller-account-actions">${checkStatus}${resellerLogout(session)}</div>` : resellerLogout(session);
     return layout('Akun reseller', `<section class="panel login"><h1>${resellerStatuses[session.status]}</h1>
       <p>${escape(session.email)}</p>
       ${error ? `<p class="error" role="alert">${escape(error)}</p>` : ''}
       ${statusMessage}
       ${session.status === 'draft' ? application : '<p>Hubungi penjual jika ada pertanyaan tentang akses reseller.</p>'}
       ${checkStatus}
-      ${resellerLogout(session)}</section>`);
+      ${accountActions}</section>`);
   }
 
   async function ownerResellers(session, notice) {
