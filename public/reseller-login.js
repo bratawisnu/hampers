@@ -1,6 +1,6 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js';
 import {
-  getAuth, GoogleAuthProvider, inMemoryPersistence, setPersistence, signInWithPopup,
+  getAuth, GoogleAuthProvider, browserSessionPersistence, setPersistence, signInWithPopup,
   signInWithRedirect, getRedirectResult
 } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js';
 
@@ -9,7 +9,7 @@ const message = document.getElementById('login-error');
 
 try {
   const auth = getAuth(initializeApp(JSON.parse(button.dataset.firebase)));
-  await setPersistence(auth, inMemoryPersistence);
+  await setPersistence(auth, browserSessionPersistence);
   const provider = new GoogleAuthProvider();
   provider.setCustomParameters({ prompt: 'select_account' });
   button.disabled = false;
