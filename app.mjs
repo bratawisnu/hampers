@@ -687,15 +687,14 @@ export function createApp({ db, username, password, hosted = false, vercelRoutin
     const cards = accounts.map(account => {
       const actions = account.status === 'pending' ? { active: 'Setujui', rejected: 'Tolak' } :
         account.status === 'active' ? { disabled: 'Nonaktifkan' } : { active: 'Aktifkan' };
-      return `<article class="panel owner-order"><h3>${escape(account.username)}</h3>
+      return `<article class="panel owner-order owner-reseller-card"><div class="owner-reseller-info"><h3>${escape(account.username)}</h3>
         <p>${escape(account.email)} · ${escape(account.phone)}</p>
-        <p class="meta">${resellerStatuses[account.status]}</p>
-        <form action="/owner/reseller/status" method="post" class="owner-actions">${csrfField(session)}
+        <p class="meta">${resellerStatuses[account.status]}</p></div>
+        <div class="owner-reseller-actions"><form action="/owner/reseller/status" method="post" class="owner-actions">${csrfField(session)}
           <input type="hidden" name="id" value="${account.id}">
           <input type="hidden" name="previous" value="${account.status}">
           ${Object.entries(actions).map(([status, label]) => `<button name="status" value="${status}">${label}</button>`).join('')}
         </form>
-        <div class="owner-actions owner-reseller-actions">
           <button class="icon-button danger" type="button" aria-label="Hapus ${escape(account.username)}" title="Hapus user" data-delete-dialog="delete-${account.id}">
             <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>
           </button>

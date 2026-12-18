@@ -181,6 +181,10 @@ html:has(.catalog-preview[open]){overflow:hidden}
 .owner-order .owner-actions{margin:0 0 0 auto;gap:.36rem}
 .owner-order button{min-height:35.2px;padding:.48rem .72rem;border-radius:.48rem}
 .owner-reseller-actions{justify-content:flex-end}
+.owner-reseller-card{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:1rem}
+.owner-reseller-info p{margin:.3rem 0 0}
+.owner-reseller-actions{display:flex;align-items:center;gap:.45rem}
+.owner-reseller-actions .owner-actions{margin:0}
 .icon-button{display:inline-grid!important;place-items:center;width:40px;min-height:40px!important;padding:.5rem!important;border:1px solid var(--line);border-radius:.55rem;background:#fffdf8;color:var(--green)}
 .icon-button svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .icon-button.danger,.danger-action{color:#9a3e32}
@@ -189,6 +193,7 @@ html:has(.catalog-preview[open]){overflow:hidden}
 .delete-dialog form{display:grid;gap:.8rem;padding:1.25rem}
 .delete-dialog h3,.delete-dialog p{margin:0}
 .dialog-actions{display:flex;justify-content:flex-end;gap:.5rem;margin-top:.25rem}
+@media(max-width:600px){.owner-reseller-card{grid-template-columns:1fr}.owner-reseller-actions{justify-content:flex-start}}
 .owner-order-pending{background:#f9ece1;color:#873e1c}
 .owner-order-cancelled{background:#eeeae4;color:#514d47}
 
