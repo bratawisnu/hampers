@@ -1,6 +1,7 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js';
 import {
-  getAuth, GoogleAuthProvider, inMemoryPersistence, setPersistence, signInWithPopup
+  getAuth, GoogleAuthProvider, inMemoryPersistence, setPersistence, signInWithPopup,
+  signInWithRedirect, getRedirectResult
 } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js';
 
 const button = document.getElementById('google-sign-in');
@@ -13,17 +14,24 @@ try {
   provider.setCustomParameters({ prompt: 'select_account' });
   button.disabled = false;
 
+  async function finishLogin(user) {
+    const response = await fetch('/login/firebase', {
+      method: 'POST',
+      body: new URLSearchParams({ csrf: button.dataset.csrf, token: await user.getIdToken() })
+    });
+    if (!response.ok) throw Object.assign(new Error('Login rejected'), { code: 'server/' + response.status });
+    window.location.assign('/reseller');
+  }
+
+  const redirectResult = await getRedirectResult(auth);
+  if (redirectResult?.user) await finishLogin(redirectResult.user);
+
   button.addEventListener('click', async () => {
     button.disabled = true;
     message.textContent = '';
     try {
       const { user } = await signInWithPopup(auth, provider);
-      const response = await fetch('/login/firebase', {
-        method: 'POST',
-        body: new URLSearchParams({ csrf: button.dataset.csrf, token: await user.getIdToken() })
-      });
-      if (!response.ok) throw Object.assign(new Error('Login rejected'), { code: 'server/' + response.status });
-      window.location.assign('/reseller');
+      await finishLogin(user);
     } catch (error) {
       const guidance = {
         'auth/unauthorized-domain': 'Tambahkan localhost ke Authorized domains di Firebase Authentication.',
@@ -36,7 +44,12 @@ try {
         'auth/network-request-failed': 'Browser tidak dapat menghubungi Firebase. Periksa koneksi lalu coba lagi.'
       };
       const code = /^[a-z0-9/-]+$/.test(error.code || '') ? error.code : '';
-      message.textContent = guidance[code] || ('Login Google gagal. Silakan muat ulang dan coba lagi.' + (code ? ' (' + code + ')' : ''));
+      if (code === 'auth/popup-blocked') {
+        message.textContent = 'Popup diblokir. Mengalihkan ke halaman login Google…';
+        await signInWithRedirect(auth, provider);
+      } else {
+        message.textContent = guidance[code] || ('Login Google gagal. Silakan muat ulang dan coba lagi.' + (code ? ' (' + code + ')' : ''));
+      }
     } finally {
       button.disabled = false;
     }
