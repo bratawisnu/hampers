@@ -1,6 +1,6 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js';
 import {
-  getAuth, GoogleAuthProvider, browserSessionPersistence, setPersistence, signInWithPopup,
+  getAuth, GoogleAuthProvider, browserLocalPersistence, setPersistence,
   signInWithRedirect, getRedirectResult
 } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js';
 
@@ -9,7 +9,7 @@ const message = document.getElementById('login-error');
 
 try {
   const auth = getAuth(initializeApp(JSON.parse(button.dataset.firebase)));
-  await setPersistence(auth, browserSessionPersistence);
+  await setPersistence(auth, browserLocalPersistence);
   const provider = new GoogleAuthProvider();
   provider.setCustomParameters({ prompt: 'select_account' });
   button.disabled = false;
@@ -34,8 +34,7 @@ try {
     button.disabled = true;
     message.textContent = '';
     try {
-      const { user } = await signInWithPopup(auth, provider);
-      await finishLogin(user);
+      await signInWithRedirect(auth, provider);
     } catch (error) {
       const guidance = {
         'auth/unauthorized-domain': 'Tambahkan localhost ke Authorized domains di Firebase Authentication.',
