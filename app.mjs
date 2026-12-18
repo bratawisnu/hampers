@@ -666,10 +666,18 @@ export function createApp({ db, username, password, hosted = false, vercelRoutin
       <label>Username<input name="username" autocomplete="username" maxlength="100" required value="${escape(fields?.get('username') || '')}"></label>
       <label>Nomor WhatsApp<input name="phone" type="tel" maxlength="25" required value="${escape(fields?.get('phone') || '')}"></label>
       <button class="button">Ajukan akses</button></form>`;
+    const statusMessage = session.status === 'pending'
+      ? '<p role="status">Pengajuan Anda sedang menunggu persetujuan penjual.</p>'
+      : session.status === 'active'
+        ? '<p role="status">Pengajuan disetujui. Mengarahkan ke beranda reseller.</p>'
+        : '';
+    const checkStatus = session.status !== 'draft' ? `<form action="/reseller/cek-status" method="post">${csrfField(session)}<button class="button" type="submit">Cek status persetujuan</button></form>` : '';
     return layout('Akun reseller', `<section class="panel login"><h1>${resellerStatuses[session.status]}</h1>
       <p>${escape(session.email)}</p>
       ${error ? `<p class="error" role="alert">${escape(error)}</p>` : ''}
+      ${statusMessage}
       ${session.status === 'draft' ? application : '<p>Hubungi penjual jika ada pertanyaan tentang akses reseller.</p>'}
+      ${checkStatus}
       ${resellerLogout(session)}</section>`);
   }
 
@@ -769,7 +777,7 @@ export function createApp({ db, username, password, hosted = false, vercelRoutin
       return respond(res, 204, '');
     }
 
-    if (req.method === 'POST' && ['/reseller/logout', '/reseller/daftar', '/reseller/pesan'].includes(path)) {
+    if (req.method === 'POST' && ['/reseller/logout', '/reseller/daftar', '/reseller/cek-status', '/reseller/pesan'].includes(path)) {
       if (!session) return redirect(res, '/login');
       const fields = await form(req);
       if (fields.get('csrf') !== session.csrf) return respond(res, 403, 'Permintaan ditolak.', 'text/plain');
@@ -777,6 +785,11 @@ export function createApp({ db, username, password, hosted = false, vercelRoutin
         await db.run('DELETE FROM reseller_sessions WHERE token = ?', token);
         setResellerCookie(res, 'reseller_session', '', '/', 0);
         return redirect(res, '/login');
+      }
+      if (path === '/reseller/cek-status') {
+        const current = await db.get('SELECT status FROM resellers WHERE id = ?', session.reseller_id);
+        if (current?.status === 'active') return redirect(res, '/reseller');
+        return respond(res, 200, resellerApplication({...session, status: current?.status || session.status}));
       }
       if (path === '/reseller/daftar') {
         if (session.status !== 'draft') return redirect(res, '/reseller');
