@@ -726,7 +726,10 @@ export function createApp({ db, username, password, hosted = false, vercelRoutin
   }
 
   function setResellerCookie(res, name, value, path, ttl) {
-    res.appendHeader('Set-Cookie', `${name}=${value}; Path=${path}; HttpOnly; SameSite=Lax; Max-Age=${ttl}${hosted || secureCookies ? '; Secure' : ''}`);
+    const cookie = `${name}=${value}; Path=${path}; HttpOnly; SameSite=Lax; Max-Age=${ttl}${hosted || secureCookies ? '; Secure' : ''}`;
+    const current = res.getHeader('Set-Cookie');
+    const cookies = current ? (Array.isArray(current) ? current : [current]) : [];
+    res.setHeader('Set-Cookie', [...cookies, cookie]);
   }
 
   async function handleReseller(req, res, path, query) {
