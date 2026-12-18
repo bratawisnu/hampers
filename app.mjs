@@ -669,7 +669,7 @@ export function createApp({ db, username, password, hosted = false, vercelRoutin
     const checkStatus = session.status !== 'draft' ? `<form action="/reseller/cek-status" method="post">${csrfField(session)}<button class="button" type="submit">Cek status persetujuan</button></form>` : '';
     const accountActions = session.status !== 'draft'
       ? `<div class="reseller-account-actions">${checkStatus}${resellerLogout(session)}</div>`
-      : `<div class="reseller-account-actions"><button class="button" type="submit" form="reseller-application">Ajukan akses</button>${resellerLogout(session)}</div>`;
+      : `<div class="reseller-account-actions">${resellerLogout(session)}<button class="button" type="submit" form="reseller-application">Ajukan akses</button></div>`;
     return layout('Akun reseller', `<section class="panel login"><h1>${resellerStatuses[session.status]}</h1>
       <p>${escape(session.email)}</p>
       ${error ? `<p class="error" role="alert">${escape(error)}</p>` : ''}
