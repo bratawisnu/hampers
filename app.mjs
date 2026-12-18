@@ -694,6 +694,11 @@ export function createApp({ db, username, password, hosted = false, vercelRoutin
           <input type="hidden" name="id" value="${account.id}">
           <input type="hidden" name="previous" value="${account.status}">
           ${Object.entries(actions).map(([status, label]) => `<button name="status" value="${status}">${label}</button>`).join('')}
+        </form>
+        <form action="/owner/reseller/delete" method="post" class="owner-actions" data-confirm-delete>${csrfField(session)}
+          <input type="hidden" name="id" value="${account.id}">
+          <label>Password owner<input type="password" name="ownerPassword" required autocomplete="current-password"></label>
+          <button name="delete" value="1">Hapus user</button>
         </form></article>`;
     }).join('');
     return ownerShell(session, 'reseller', `<h1>Akun reseller</h1>${notice}
@@ -898,7 +903,7 @@ export function createApp({ db, username, password, hosted = false, vercelRoutin
             cookie(res, '', 0);
             return redirect(res, '/owner');
           }
-          const tab = path === '/owner/reseller/status' ? 'reseller' : path === '/owner/expense' ? 'laporan' : path === '/owner/status' ? 'pesanan' : path.startsWith('/owner/package') ? 'paket' : 'barang';
+          const tab = path.startsWith('/owner/reseller/') ? 'reseller' : path === '/owner/expense' ? 'laporan' : path === '/owner/status' ? 'pesanan' : path.startsWith('/owner/package') ? 'paket' : 'barang';
           try {
             if (path === '/owner/expense') {
               const expenseId = fields.get('expenseId') || '';
@@ -917,6 +922,14 @@ export function createApp({ db, username, password, hosted = false, vercelRoutin
               const result = await db.run('UPDATE resellers SET status = ? WHERE id = ? AND status = ?',
                 status, fields.get('id'), previous);
               if (!result.changes) throw new InputError('Status reseller sudah berubah. Muat ulang panel.');
+            } else if (path === '/owner/reseller/delete') {
+              if (!same(fields.get('ownerPassword') || '', password)) throw new InputError('Password owner salah.');
+              const reseller = await db.get('SELECT id FROM resellers WHERE id = ?', fields.get('id'));
+              if (!reseller) throw new InputError('Akun reseller tidak ditemukan.');
+              const orders = await db.get('SELECT COUNT(*) AS total FROM orders WHERE reseller_id = ?', reseller.id);
+              if (orders.total) throw new InputError('Akun memiliki pesanan. Nonaktifkan akun agar riwayat pesanan tetap aman.');
+              await db.run('DELETE FROM reseller_sessions WHERE reseller_id = ?', reseller.id);
+              await db.run('DELETE FROM resellers WHERE id = ?', reseller.id);
             } else if (path === '/owner/status') await updateStatus(fields);
             else if (path === '/owner/item' || path === '/owner/package') await saveCatalogEntry(tab === 'barang', fields);
             else if (path === '/owner/item/archive' || path === '/owner/package/archive') await archiveCatalogEntry(tab === 'barang', fields);

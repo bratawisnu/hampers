@@ -1,5 +1,10 @@
 const form = document.getElementById('checkout');
 const autoApprove = document.querySelector('[data-auto-approve]');
+for (const form of document.querySelectorAll('[data-confirm-delete]')) {
+  form.addEventListener('submit', event => {
+    if (!window.confirm('Hapus akun reseller ini?')) event.preventDefault();
+  });
+}
 if (autoApprove) {
   const csrf = document.querySelector('form[action="/reseller/cek-status"] input[name="csrf"]')?.value ||
     document.querySelector('form[action="/reseller/logout"] input[name="csrf"]')?.value;
