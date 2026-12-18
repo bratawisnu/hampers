@@ -674,7 +674,6 @@ export function createApp({ db, username, password, hosted = false, vercelRoutin
       ${error ? `<p class="error" role="alert">${escape(error)}</p>` : ''}
       ${statusMessage}
       ${session.status === 'draft' ? application : '<p>Hubungi penjual jika ada pertanyaan tentang akses reseller.</p>'}
-      ${checkStatus}
       ${accountActions}</section>`);
   }
 
