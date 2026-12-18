@@ -1,7 +1,7 @@
-import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.5.0/firebase-app.js';
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js';
 import {
   getAuth, GoogleAuthProvider, inMemoryPersistence, setPersistence, signInWithPopup
-} from 'https://www.gstatic.com/firebasejs/13.5.0/firebase-auth.js';
+} from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js';
 
 const button = document.getElementById('google-sign-in');
 const message = document.getElementById('login-error');
